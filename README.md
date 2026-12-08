@@ -15,7 +15,8 @@ El diseño sigue el estilo de una web de banca digital: fondo salvia, marco blan
 ## Dónde se guardan los datos
 
 - **Dentro de Claude** (el artefacto publicado): en la base de datos del artefacto. Todo el que abre la web con permiso de **Colaborador** o superior ve y edita los mismos datos; con permiso de Lector solo puede verlos. La primera vez se suben los datos que hubiera en el navegador o, si no hay, los de `seed.js`.
-- **Fuera de Claude** (por ejemplo, GitHub Pages): en el `localStorage` del navegador. La auditoría automática de PDF no está disponible ahí.
+- **GitHub Pages** (`maury3a.github.io/temario`) redirige a la versión de Claude, para que los datos sean siempre los mismos en todos los navegadores y dispositivos.
+- **Fuera de Claude** (abriendo `index.html` en local): en el `localStorage` del navegador.
 
 **Nada se borra.** Lo que se elimina (másteres, cursos, temas, epígrafes, tareas, vídeos, notas, eventos, índices reemplazados) va a la **Papelera** (en Ajustes o en el pie de página) y se puede restaurar. Importar una copia `.json` combina, nunca reemplaza.
 
