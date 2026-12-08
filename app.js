@@ -183,6 +183,30 @@ function courseCard(c) {
   ${pend.length ? `<div class="cp-t"><small>${plural(pend.length, 'tarea pendiente', 'tareas pendientes')}</small>${pend.slice(0, 3).map(k => `<span>${esc(k.text.length > 64 ? k.text.slice(0, 62) + '…' : k.text)}</span>`).join('')}</div>` : ''}
   ${left > 0 ? `<p class="cp-n">${plural(left, 'vídeo por insertar', 'vídeos por insertar')}</p>` : ''}`;
 }
+/* Vista previa del súper prompt al pasar el ratón por «Copiar prompt» */
+let ppopT = 0;
+function ppopShow(el) {
+  clearTimeout(ppopT);
+  let pop = $('#ppop');
+  if (!pop) {
+    pop = document.createElement('div'); pop.id = 'ppop'; pop.setAttribute('role', 'tooltip');
+    pop.innerHTML = '<div class="pp-h"><strong>Súper prompt de auditoría</strong><span>Clic en el botón para copiarlo</span></div><pre class="pp-b"></pre>';
+    pop.querySelector('pre').textContent = AUDIT_PROMPT;
+    pop.addEventListener('mouseenter', () => clearTimeout(ppopT));
+    pop.addEventListener('mouseleave', ppopHide);
+    document.body.appendChild(pop);
+  }
+  const r = el.getBoundingClientRect(), w = Math.min(560, innerWidth - 24);
+  pop.style.width = w + 'px';
+  const left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+  const room = innerHeight - r.bottom - 26, up = room < 260 && r.top > room;
+  pop.querySelector('pre').style.maxHeight = Math.max(180, Math.min(460, (up ? r.top : room) - 80)) + 'px';
+  pop.style.left = left + 'px';
+  if (up) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - r.top + 10) + 'px'; } else { pop.style.bottom = 'auto'; pop.style.top = (r.bottom + 10) + 'px'; }
+  pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, r.left + r.width / 2 - left)) + 'px');
+  pop.classList.toggle('up', up); pop.classList.add('on');
+}
+function ppopHide() { clearTimeout(ppopT); ppopT = setTimeout(() => { const p = $('#ppop'); if (p) p.classList.remove('on'); }, 180); }
 function cpopHide() { const p = $('#cpop'); if (p) p.classList.remove('on'); }
 function cpopShow(el) {
   const c = getC(el.dataset.cid);
@@ -461,7 +485,7 @@ function draw(anim) {
   $('#view').innerHTML = out.body;
   $('#right').innerHTML = out.right || '';
   $('#wrap').classList.toggle('solo', !out.right);
-  cpopHide();
+  cpopHide(); { const p = $('#ppop'); if (p) p.classList.remove('on'); }
   setNav(); badges(); renderBell();
   afterDraw(anim, prevTab);
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* sin selección */ } } }
@@ -1182,7 +1206,7 @@ function auditCard(a, i) {
 function incRight(all) {
   const d = all.filter(i => i.done).length, n = all.length;
   const cats = CATS.map(c => [c, all.filter(i => i.categoria === c && !i.done).length]);
-  const steps = [['Copia el prompt', 'Botón «Copiar prompt». Si te han pasado instrucciones, pégalas donde indica.'], ['Conversación nueva con el PDF', 'Pega el prompt, adjunta el PDF y espera. Si se corta, escribe «continúa».'], ['Pega aquí la respuesta', 'Copia el bloque que empieza por CURSO: y pégalo arriba. Se crea el curso auditado con todas sus incidencias.'], ['Marca cada cambio', 'Con el check de cada tarjeta. Queda guardado y al volver te lleva a donde te quedaste.']];
+  const steps = [['Copia el prompt', 'Botón «Copiar prompt». Si te han pasado instrucciones, pégalas donde indica.'], ['Conversación nueva con el PDF', 'Pega el prompt, adjunta el PDF y espera. Si se corta, escribe «continúa».'], ['Pega aquí la respuesta', 'Copia la respuesta entera (con el botón de copiar del mensaje) y pégala arriba, o pásamela a mí. Se crea el curso auditado con todas sus incidencias.'], ['Marca cada cambio', 'Con el check de cada tarjeta. Queda guardado y al volver te lleva a donde te quedaste.']];
   return `<section class="prof incsum rv" style="--i:0"><div class="big">${ring(pctOf(d, n), 120, 9)}<em data-count="${pctOf(d, n)}" data-suf="%">${pctOf(d, n)}%</em></div><b>${d} de ${n} corregidas</b><small>en todos los cursos auditados</small><div class="cbars">${cats.map(([c, v]) => `<div><span>${c}</span><span class="meter k-${norm(c)}"><i style="--p:${pctOf(v, Math.max(1, n - d))}%"></i></span><b>${v}</b></div>`).join('')}</div><p class="tiny" style="margin-top:6px">Pendientes por categoría</p></section><section class="rsec steps rv" style="--i:1"><div class="sec-h"><h2>Cómo funciona</h2></div><ol class="tline">${steps.map(([h, t], i) => `<li class="${i === 0 ? 'on' : ''}"><b>${h}</b><small>${t}</small></li>`).join('')}</ol></section>`;
 }
 function incCard(i, code, k, next) {
@@ -1500,67 +1524,115 @@ function auditText(a) {
 }
 
 /* ---------- Auditoría pegada desde una conversación de Claude ---------- */
-const AUDIT_PROMPT = `Actúa como Editor Técnico Senior, Auditor de Contenidos y Corrector de Estilo especializado en tecnología y material didáctico. Te adjunto el manual de un curso de un máster online en español. Audítalo entero, de principio a fin, y dame todos los fallos con el formato exacto que te indico al final, porque voy a pegar tu respuesta en una herramienta que la lee automáticamente.
+const AUDIT_PROMPT = `Actúa como Editor Técnico Senior, Auditor de Contenidos y Corrector de Estilo especializado en tecnología y material didáctico. Te adjunto el manual (PDF) de un curso de un máster online en español. Audítalo entero, de principio a fin, y dame todos los cambios con el formato exacto que te indico al final: voy a pasar tu respuesta tal cual a una web que la lee automáticamente y la convierte en una tarjeta por cada cambio, con su check. Si el formato no se respeta, la web no puede leerla.
 
 INSTRUCCIONES QUE ME HAN PASADO
 [Pega aquí las instrucciones de la revisión. Si no tienes, borra este bloque y usa solo la revisión estándar.]
 
 REVISIÓN ESTÁNDAR
 1. Erratas y calidad textual: faltas de ortografía, errores gramaticales, tipográficos o de puntuación; oraciones ambiguas, incoherencias de estilo o problemas de redacción.
-2. Obsolescencia de contenidos y versiones: versiones de software, librerías, frameworks, estándares o normas; términos, conceptos o metodologías desfasados respecto al estado del arte actual. Comprueba con búsquedas web cuál es la versión estable vigente de cada cosa que cites y propón la actualización.
-3. Verificación de código y comandos: sintaxis de bloques de código, comandos de terminal y scripts; funciones, parámetros, librerías o flags deprecados o eliminados. Reescribe el código corregido con las buenas prácticas actuales.
+2. Obsolescencia de contenidos y versiones: versiones de software, librerías, frameworks, estándares o normas; términos, conceptos o metodologías desfasados respecto al estado del arte actual. Comprueba con búsquedas web cuál es la versión estable vigente de cada cosa que cites y propón la actualización. Incluye normativa derogada o sustituida.
+3. Verificación de código y comandos: sintaxis de bloques de código, comandos de terminal y scripts; funciones, parámetros, librerías o flags deprecados o eliminados. Reescribe el código corregido con las buenas prácticas actuales. Si puedes ejecutarlo, ejecútalo; si no puedes, dilo en «Sobre el código».
 4. Fiabilidad y rigor técnico: veracidad de datos, explicaciones conceptuales, definiciones y afirmaciones técnicas; señala alucinaciones, imprecisiones o afirmaciones engañosas.
 
-CÓMO TENGO QUE RECIBIR CADA CAMBIO
-- Aplico los cambios en una plataforma donde el curso es un árbol de unidades (UD o UDI) y epígrafes, no un documento paginado. Ubica cada cambio por la unidad (número, título y código UDI si aparece), el epígrafe (número y título) y la zona dentro del epígrafe (primer párrafo, bloque de código, tabla, viñeta «…», pie de figura…). No uses números de página.
-- BUSCAR: un texto corto, de 4 a 10 palabras, copiado literalmente del manual, para encontrarlo con Ctrl+F.
-- QUITAR: el párrafo completo tal como está en el manual. PONER: el párrafo completo que lo sustituye, ya corregido y listo para pegar. Cada cambio lleva sus textos completos: nunca «igual que el anterior» ni referencias a otros cambios.
-- En la plataforma no puedo borrar contenido: si algo desfasado debería desaparecer, reescríbelo en pasado («Hasta la versión X…», «En versiones antiguas…») en lugar de eliminarlo.
-- Para erratas sueltas dentro de un párrafo usa CAMBIOS, con líneas «- texto mal → texto bien», en lugar de QUITAR y PONER.
-- Divide la auditoría en dos partes: primero los cambios que piden las instrucciones (I-1, I-2…) y después los que propones tú por tu cuenta (P-1, P-2…). Si no hay instrucciones, la revisión estándar cuenta como instrucciones y la parte P es para mejoras opcionales. Dentro de cada parte, ordena por unidad empezando por la UD1.
-- CATEGORÍA: Errata, Obsolescencia, Código o Rigor.
-- Ignora los saltos de línea, guiones de corte de palabra y cabeceras repetidas que vengan de la conversión a PDF.
+CÓMO APLICO LOS CAMBIOS (esto condiciona cómo debes escribirlos)
+- Trabajo en una plataforma donde el curso es un árbol de unidades (UD o UDI) y epígrafes, no un documento paginado. Ubica cada cambio por la unidad (número, título y código UDI si aparece), el epígrafe (número y título) y la zona dentro del epígrafe (primer párrafo, bloque de código, tabla, viñeta «…», pie de figura, pregunta de autoevaluación…). No uses números de página.
+- En la plataforma no puedo borrar contenido (nodos, bloques ni imágenes). Si algo desfasado debería desaparecer, reescríbelo en pasado («Hasta la versión X…», «En versiones antiguas…») en lugar de eliminarlo. Lo nuevo se añade.
+- Cada cambio es independiente: lleva sus textos completos, listos para copiar y pegar. Nunca «igual que el anterior», «ídem» ni referencias a otros cambios.
+- Un cambio = un solo párrafo, bloque de código, viñeta o pregunta. Si un epígrafe necesita varios cambios, haz varios cambios (I-5, I-6…), no uno gigante con subapartados numerados.
+- QUITAR y PONER llevan el párrafo completo, tal como está en el manual y tal como debe quedar. Ignora los saltos de línea, guiones de corte de palabra y cabeceras repetidas que vengan de la conversión a PDF: reconstruye el párrafo limpio.
+- Para erratas sueltas dentro de un párrafo usa CAMBIOS en lugar de QUITAR y PONER.
+- Para contenido nuevo (un párrafo, una nota, un epígrafe entero) usa AÑADIR indicando dónde va.
+- Divide la auditoría en dos partes: primero los cambios que piden las instrucciones (I-1, I-2…) y después los que propones tú por tu cuenta (P-1, P-2…). Si no hay instrucciones, la revisión estándar cuenta como instrucciones y la parte P es para mejoras opcionales. Dentro de cada parte, ordena por unidad empezando por la UD1 y, dentro de la unidad, por epígrafe.
+- CATEGORÍA, una de estas cuatro: Errata, Obsolescencia, Código o Rigor.
 
 FORMATO DE RESPUESTA (obligatorio)
-Responde con todo dentro de un único bloque de código, sin texto fuera de él, con esta estructura exacta:
+Responde en Markdown normal, sin envolver todo en un bloque de código y sin ningún texto fuera de la estructura. Los títulos, las etiquetas en negrita y los símbolos > deben ir exactamente como aquí:
 
-CURSO: título del curso tal como aparece en el manual
-ARCHIVO: nombre del PDF
+# CÓDIGO-DEL-CURSO · Título del curso tal como aparece en el manual: lista completa de cambios
 
-== PRIMERA PARTE · Cambios que piden las instrucciones ==
+Sobre el código: una o dos frases indicando qué código has ejecutado y funciona, y cuál no has podido ejecutar.
 
-## UD1 Título de la unidad (código UDI si aparece)
+---
 
-### I-1 · 1.1. Título del epígrafe › zona dentro del epígrafe
-CATEGORÍA: Obsolescencia
-PROBLEMA: una o dos frases que expliquen el fallo.
-BUSCAR: texto literal corto
-QUITAR:
-párrafo completo actual
-PONER:
-párrafo completo corregido
-NOTA: aviso opcional (si depende de otro cambio, si hay que comprobar algo…)
+# PRIMERA PARTE · Cambios que piden las instrucciones
 
-### I-2 · 1.2. Título del epígrafe › segundo párrafo
-CATEGORÍA: Errata
-PROBLEMA: …
-BUSCAR: …
-CAMBIOS:
+## UD1 TÍTULO DE LA UNIDAD
+
+### I-1 · 3.4. Título del epígrafe › zona dentro del epígrafe
+**Categoría:** Obsolescencia
+**Problema:** una o dos frases que expliquen el fallo.
+**Buscar:** \`texto literal corto del manual, de 4 a 10 palabras, para Ctrl+F\`
+**Quitar:**
+> párrafo completo actual
+**Poner:**
+> párrafo completo corregido
+**Nota:** aviso opcional (si depende de otro cambio, si hay que comprobar algo…)
+
+### I-2 · 3.5. Título del epígrafe › segundo párrafo
+**Categoría:** Errata
+**Problema:** …
+**Buscar:** \`texto literal corto\`
+**Cambios:**
 - texto mal → texto bien
+- otro texto mal → otro texto bien
 
-== SEGUNDA PARTE · Cambios propios ==
+### I-3 · 4.2. Título del epígrafe › bloque de código
+**Categoría:** Código
+**Problema:** …
+**Buscar:** \`texto literal corto\`
+**Quitar:**
+\`\`\`lenguaje
+código actual
+\`\`\`
+**Poner:**
+\`\`\`lenguaje
+código corregido
+\`\`\`
 
-## UD1 …
+### I-4 · Epígrafe nuevo: 3.6. Título del epígrafe nuevo
+**Categoría:** Rigor
+**Problema:** …
+**Añadir** al final de 3.5, justo antes del título 3.7 (buscar \`texto literal del final del epígrafe anterior\`):
+> primer párrafo nuevo completo
+>
+> segundo párrafo nuevo completo
+
+### I-5 · 4.1. Título del epígrafe › después de la tabla
+**Categoría:** Rigor
+**Problema:** …
+**Buscar:** \`texto literal corto del punto de inserción\`
+**Añadir** después del bloque indicado:
+> párrafo nuevo completo
+
+## UD2 TÍTULO DE LA SIGUIENTE UNIDAD
+
+### I-6 · …
+
+# SEGUNDA PARTE · Cambios propios
+
+## UD1 TÍTULO DE LA UNIDAD
 
 ### P-1 · …
 
-== OBSERVACIONES GENERALES ==
-Resumen ejecutivo del estado de actualización del documento, en dos o tres párrafos.
+# OBSERVACIONES GENERALES
+
+Resumen del estado de actualización del manual, en dos o tres párrafos.
+
 URGENTES:
-1. Cambio más urgente
+1. Cambio más urgente (I-n)
 2. …
 
-Si la auditoría no cabe en una respuesta, corta al terminar un cambio completo, escribe como última línea del bloque === CONTINÚA EN EL SIGUIENTE MENSAJE === y cierra el bloque. Cuando te escriba «continúa», sigue en un bloque nuevo con la misma estructura, repitiendo la línea de la parte y de la unidad en la que estabas, y con la numeración donde la dejaste. Las OBSERVACIONES GENERALES van solo al final del todo.`;
+Sources:
+- [Título de la fuente](https://url)
+
+REGLAS DEL FORMATO
+- Cada cambio empieza por «### I-n ·» o «### P-n ·» con un número correlativo que no se repite entre partes. Cada unidad empieza por «## UDn TÍTULO».
+- El texto de QUITAR, PONER y AÑADIR va siempre en líneas que empiezan por «> » (o en un bloque de código si es código). Los párrafos se separan con una línea «>» vacía.
+- No numeres sub-cambios dentro de un cambio, no uses tablas y no anides listas.
+- BUSCAR va entre comillas invertidas simples, sin saltos de línea.
+- Si no hay nada que poner en una etiqueta, omítela: no escribas «N/A».
+- Si la auditoría no cabe en una respuesta, corta al terminar un cambio completo, escribe como última línea «=== CONTINÚA EN EL SIGUIENTE MENSAJE ===» y no cierres con observaciones. Cuando te escriba «continúa», sigue en la misma estructura, repitiendo la línea de la parte y de la unidad en la que estabas, con la numeración donde la dejaste. Las OBSERVACIONES GENERALES y las fuentes van solo al final del todo.`;
 
 const UD_RE = /^(UDI?\s*\d+|Unidad(?:\s+did[aá]ctica)?\s*\d+|Tema\s*\d+|M[oó]dulo\s*\d+)\b/i;
 const LABEL_RE = /^(categor[ií]a|problema|buscar|quitar|poner|cambios|nota|zona|ep[ií]grafe|unidad)\s*:\s*(.*)$/i;
@@ -1845,6 +1917,10 @@ document.addEventListener('drop', e => {
 });
 
 /* ---------- Eventos globales ---------- */
+document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('[data-act="copy-prompt"]'); if (b) ppopShow(b); });
+document.addEventListener('mouseout', e => { const b = e.target.closest && e.target.closest('[data-act="copy-prompt"]'); if (b && !b.contains(e.relatedTarget) && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#ppop'))) ppopHide(); });
+document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('[data-act="copy-prompt"]'); if (b) ppopShow(b); });
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('[data-act="copy-prompt"]')) ppopHide(); });
 document.addEventListener('mouseover', e => { const d = e.target.closest && e.target.closest('.mdot'); if (d) cpopShow(d); });
 document.addEventListener('mouseout', e => { const d = e.target.closest && e.target.closest('.mdot'); if (d && !d.contains(e.relatedTarget)) cpopHide(); });
 document.addEventListener('focusin', e => { const d = e.target.closest && e.target.closest('.mdot'); if (d) cpopShow(d); });

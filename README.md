@@ -40,6 +40,8 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Súper prompt de auditoría** renovado: formato estricto que la web lee tarjeta a tarjeta (Quitar/Poner, Cambios, Añadir, epígrafes nuevos). «Copiar prompt» lo copia y, al pasar el ratón, lo muestra.
+
 - **Auditoría de ejemplo**: AFO0295SG (98 cambios, 8 ya marcados) viene cargada en Incidencias; se puede borrar y no vuelve a aparecer.
 - **Círculos de cursos** de la portada más arriba, con ventana al pasar el ratón: estado, entrega, progreso, datos y próximas tareas.
 
