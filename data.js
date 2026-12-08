@@ -1,6 +1,5 @@
-/* Temario · datos, persistencia, estadísticas e importador de índices.
-   Todo se guarda en el navegador (localStorage). Exporta una copia JSON desde
-   «Copia de seguridad» para pasar los datos a otro equipo. */
+/* TecnoTech · modelo de datos, estadísticas e importador de índices.
+   El guardado lo hace store.js: en Claude, datos compartidos; fuera, este navegador. */
 
 const STORE_KEY = 'temario.v1';
 const VIDEO_STATES = ['pendiente', 'insertado'];
@@ -49,7 +48,7 @@ function blankState() {
   return {
     v: 1,
     demo: false,
-    profile: { name: 'Mauricio', role: 'Diseño instruccional', app: 'Temario', photo: '' },
+    profile: { name: 'Mauricio', role: 'Diseño instruccional', app: 'TecnoTech', photo: '' },
     settings: { intro: true, collapsed: false, checklist: [...DEFAULT_CHECKLIST], videoCode: 'VID' },
     masters: [],
     courses: [],
@@ -62,7 +61,7 @@ function migrate(s) {
   const b = blankState();
   return {
     ...b, ...s,
-    profile: { ...b.profile, ...(s.profile || {}) },
+    profile: (p => ({ ...p, app: !p.app || p.app === 'Temario' ? 'TecnoTech' : p.app }))({ ...b.profile, ...(s.profile || {}) }),
     settings: { ...b.settings, ...(s.settings || {}) },
     masters: Array.isArray(s.masters) ? s.masters : [],
     courses: (Array.isArray(s.courses) ? s.courses : []).map(c => {

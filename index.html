@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Temario de cursos</title>
-<meta name="description" content="Gestor de cursos por máster: índice, checklist, vídeos, notas y calendario.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1f4d'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h7' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>TecnoTech</title>
+<meta name="claude:search" content="TecnoTech es un gestor de cursos de másteres online: índice por temas, checklist, vídeos con código, notas, calendario y una pestaña de incidencias donde se sube el PDF de un curso y se audita. Cada incidencia aparece como una tarjeta con qué buscar, qué quitar y qué poner, y un botón para marcarla como corregida. Estilo de banca digital: verde bosque, menta y salvia, titulares condensados en mayúsculas.">
+<meta name="description" content="Gestor de cursos por máster e incidencias de auditoría.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%230b3b2d'/%3E%3Cpath d='M9 10h14M16 10v13' stroke='%234de2cf' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -44,70 +45,74 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
     <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-8.5 6"/><path d="M12 7a5 5 0 1 1-4.6 3"/><circle cx="12" cy="12" r="1.2"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.5 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M13.5 3.5V8H18M9 13h6M9 16.5h4"/></symbol>
+    <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7.5h16l-1.3 12.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M3 4.5h18v3H3zM9.5 12h5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7.5L4.5 12 9 16.5"/><path d="M4.5 12H15a4.5 4.5 0 0 1 0 9h-2"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/></symbol>
   </defs>
 </svg>
 
 <div class="page">
-  <div class="mtop">
-    <button class="ib" data-act="menu" aria-label="Abrir menú"><svg class="ic"><use href="#i-menu"/></svg></button>
-    <span class="brand-sm"><span class="logo"></span><span class="app-name">Temario</span></span>
-    <button class="ib" data-act="search" aria-label="Buscar"><svg class="ic"><use href="#i-search"/></svg></button>
-  </div>
-
   <div class="app" id="app">
-    <aside class="side" id="side">
-      <div class="brand" style="--i:0"><span class="logo"></span><span class="app-name lbl">Temario</span></div>
-      <button class="collapse" data-act="collapse" aria-label="Contraer menú"><svg class="ic"><use href="#i-chev-l"/></svg></button>
-
+    <header class="top">
+      <a class="brand" href="#panel" aria-label="TecnoTech, ir al panel"><span class="logo" aria-hidden="true"></span><span class="app-name">TecnoTech</span></a>
       <nav class="nav" id="nav" aria-label="Secciones">
-        <span class="nav-ind"></span>
-        <a href="#panel" data-r="panel" style="--i:1"><svg class="ic"><use href="#i-panel"/></svg><span class="lbl">Panel</span></a>
-        <a href="#masteres" data-r="masteres" style="--i:2"><svg class="ic"><use href="#i-grid"/></svg><span class="lbl">Másteres</span></a>
-        <a href="#calendario" data-r="calendario" style="--i:3"><svg class="ic"><use href="#i-cal"/></svg><span class="lbl">Calendario</span></a>
-        <a href="#videos" data-r="videos" style="--i:4"><svg class="ic"><use href="#i-video"/></svg><span class="lbl">Vídeos</span></a>
-        <a href="#pendientes" data-r="pendientes" style="--i:5"><svg class="ic"><use href="#i-check"/></svg><span class="lbl">Pendientes</span><em class="pill dark" id="b-pend">0</em></a>
-        <a href="#notas" data-r="notas" style="--i:6"><svg class="ic"><use href="#i-note"/></svg><span class="lbl">Notas</span><em class="pill soft" id="b-notes">0</em></a>
+        <span class="nav-ind" aria-hidden="true"></span>
+        <a href="#panel" data-r="panel">Panel</a>
+        <a href="#masteres" data-r="masteres">Másteres</a>
+        <a href="#incidencias" data-r="incidencias">Incidencias<em class="pill" id="b-inc" hidden>0</em></a>
+        <a href="#calendario" data-r="calendario">Calendario</a>
+        <a href="#videos" data-r="videos">Vídeos</a>
+        <a href="#pendientes" data-r="pendientes">Pendientes<em class="pill" id="b-pend" hidden>0</em></a>
+        <a href="#notas" data-r="notas">Notas<em class="pill soft" id="b-notes" hidden>0</em></a>
       </nav>
-
-      <hr>
-      <nav class="nav nav-2" aria-label="Opciones">
-        <a href="#" data-act="settings" style="--i:7"><svg class="ic"><use href="#i-settings"/></svg><span class="lbl">Ajustes</span></a>
-        <a href="#" data-act="backup" style="--i:8"><svg class="ic"><use href="#i-backup"/></svg><span class="lbl">Copia de seguridad</span></a>
-      </nav>
-
-      <div class="promo" data-act="import" role="button" tabindex="0">
-        <svg class="ic spark"><use href="#i-spark"/></svg>
-        <p class="promo-t"><span>Pega</span> <span>el</span> <span>índice</span> <span>de</span> <span>un</span> <span>curso</span> <span>y</span> <span>lo</span> <span>monto</span> <span>por</span> <span>temas</span></p>
-        <span class="promo-go">Importar índice <svg class="ic"><use href="#i-arrow"/></svg></span>
-        <svg class="ic promo-ic"><use href="#i-upload"/></svg>
+      <div class="top-a">
+        <span class="sync" id="sync" role="status"></span>
+        <button class="rb" data-act="search" aria-label="Buscar (Ctrl+K)" title="Buscar (Ctrl+K)"><svg class="ic"><use href="#i-search"/></svg></button>
+        <button class="rb" data-act="bell" aria-label="Avisos" id="bell" title="Próximos 7 días"><svg class="ic"><use href="#i-bell"/></svg><i class="dot" id="bell-dot"></i></button>
+        <button class="rb" data-act="settings" aria-label="Ajustes" title="Ajustes"><svg class="ic"><use href="#i-settings"/></svg></button>
+        <button class="btn dark sm" data-act="backup">Copia de seguridad</button>
+        <div class="popover" id="bell-pop" hidden></div>
       </div>
-    </aside>
+    </header>
 
     <main class="main" id="main">
       <header class="head">
         <div class="head-t">
           <h1 class="title" id="title"></h1>
           <p class="sub" id="sub"></p>
+          <div class="cta" id="cta"></div>
         </div>
-        <div class="head-a">
-          <button class="rb" data-act="search" aria-label="Buscar (Ctrl+K)"><svg class="ic"><use href="#i-search"/></svg></button>
-          <button class="rb" data-act="bell" aria-label="Avisos" id="bell"><svg class="ic"><use href="#i-bell"/></svg><i class="dot" id="bell-dot"></i></button>
-          <div class="popover" id="bell-pop" hidden></div>
-        </div>
+        <div class="forest" id="forest" aria-hidden="true"></div>
       </header>
-      <div id="view" class="view"></div>
+      <div class="wrap" id="wrap">
+        <div id="view" class="view"></div>
+        <aside class="right" id="right"></aside>
+      </div>
     </main>
 
-    <aside class="right" id="right"></aside>
+    <footer class="site-foot">
+      <div class="sf-top">
+        <div class="sf-brand"><span class="sf-logo">TecnoTech</span><p>Cursos, vídeos e incidencias de los másteres en un solo sitio. Lo que marcas queda guardado para todo el equipo.</p></div>
+        <div class="sf-cols">
+          <div><b>Cursos</b><a href="#panel">Panel</a><a href="#masteres">Másteres</a><a href="#pendientes">Pendientes</a></div>
+          <div><b>Producción</b><a href="#videos">Vídeos</a><a href="#calendario">Calendario</a><a href="#notas">Notas</a></div>
+          <div><b>Calidad</b><a href="#incidencias">Incidencias</a><a href="#" data-act="bin">Papelera</a><a href="#" data-act="backup">Copia de seguridad</a></div>
+        </div>
+      </div>
+      <div class="sf-big" aria-hidden="true">TecnoTech</div>
+      <div class="sf-bot"><span>© <span id="yr">2026</span> TecnoTech</span><span id="sf-mode">Nada se borra: lo eliminado va a la papelera</span></div>
+    </footer>
   </div>
 </div>
 
-<div class="scrim" data-act="menu"></div>
 <div id="modal-root"></div>
 <div id="toasts" aria-live="polite"></div>
 
 <script src="seed.js"></script>
 <script src="data.js"></script>
+<script src="store.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
