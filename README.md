@@ -37,3 +37,11 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 | `data.js` | Modelo de datos, estadísticas e importador de índices |
 | `store.js` | Guardado: GitHub (rama `datos`) o base de datos de Claude, fusión de cambios, papelera |
 | `app.js` | Vistas, formularios, acciones, incidencias y auditoría de PDF |
+
+## Novedades (diciembre 2026)
+
+- **Botón «+»** arriba a la derecha en todas las páginas: abre «Crear curso» (máster, índice, plantilla de checklist).
+- **Modo oscuro**: interruptor luna/sol en la barra superior; se recuerda en cada navegador (`tt.theme`). Por defecto, claro.
+- **Calendario**: vista **mensual** por defecto; selector Mensual / Bisemanal / Semanal (se recuerda en `tt.calview`). En el mes, pulsa un día para crear un evento o «+N más» para abrir esa semana.
+- **Portada**: los círculos de abajo son ahora **cursos** (progreso en el aro, clic para abrir), más arriba; «Tus cursos» va antes que los gráficos de progreso; a la derecha, **calendario mensual** y debajo el perfil.
+- **Incidencias**: el analizador entiende los cambios numerados dentro de una misma incidencia (`**1.** Buscar … → Poner …`), los títulos con «Quitar → Poner», los bloques «Añadir …», las citas en cursiva y los bloques de código con cuatro comillas. Cada cambio pasa a ser su propia tarjeta (I-5, I-5b, I-5c…).

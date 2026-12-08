@@ -19,7 +19,7 @@ const stored = (() => { const raw = Store.loadLocal(); return raw ? migrate(raw)
 const seed = window.TEMARIO_SEED ? migrate(JSON.parse(JSON.stringify(window.TEMARIO_SEED))) : null;
 let S = stored && !(stored.demo && seed) ? stored : (seed || stored || demoState());
 const fresh = S !== stored;
-const ui = { mvOpen: new Set(), route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
+const ui = { mvOpen: new Set(), route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, cm: 0, calView: (() => { try { const v = localStorage.getItem('tt.calview'); return ['mes', 'bisemana', 'semana'].includes(v) ? v : 'mes'; } catch (e) { return 'mes'; } })(), act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
 
 const getC = id => S.courses.find(c => c.id === id);
 const getM = id => S.masters.find(m => m.id === id);
@@ -136,6 +136,7 @@ function todaySec() {
   const now = nowM >= 0 && nowM <= span ? `<div class="tl-now" style="top:${(nowM / span * 100).toFixed(2)}%"></div>` : '';
   return `<section class="rsec rv" style="--i:1"><div class="sec-h"><h2>Hoy</h2><span class="end"><button class="rb" data-go="calendario" aria-label="Abrir calendario">${icon('cal')}</button></span></div><p class="sub2">${cap(fmt(n, { weekday: 'long', day: 'numeric', month: 'long' }))}${evs.length ? ' · ' + plural(evs.length, 'evento', 'eventos') : ' · sin eventos'} <button class="btn ghost sm" data-act="new-event" data-date="${k}">${icon('plus')} Añadir</button></p><div class="tl">${hours}${blocks}${now}</div></section>`;
 }
+const rightHome = () => miniCal({ home: true }) + profile(ringsAll()) + upcomingSec(3, 'Próximas citas');
 const rightDefault = (today = false) => profile(ringsAll()) + (today ? todaySec() : upcomingSec(5, 'Próximas citas'));
 
 /* ---------- Vista: Panel ---------- */
@@ -164,13 +165,16 @@ function vPanel() {
   const vt = totals(S.courses), pend = vt.v - vt.vd;
   const vcard = `<div class="vcard rv" style="--i:3"><small>Vídeos</small><h3>${pend ? `${pend} por<br>insertar` : 'Todo<br>insertado'}</h3><p>${plural(vt.v, 'vídeo de la videoteca', 'vídeos de la videoteca')} y ${plural(vt.ai, 'dado', 'dados')} por la IA.</p><button class="btn" data-go="videos">Ver vídeos</button>${VART}</div>`;
 
-  const body = `${demoBar()}<div class="row2"><section class="card perf rv" style="--i:0"><div class="bars">${barsH}</div><div class="foot"><div><b>Progreso por curso</b><small>${plural(nDone, 'curso completado', 'cursos completados')}</small></div><span class="end">${icon('orbit', 'orbit')}</span></div></section><section class="card rv" style="--i:1"><div class="act"><div class="cols">${cols}</div>${legend}</div>${foot}</section></div><div class="sec-h rv" style="--i:2"><h2>Tus cursos</h2><small>${plural(S.courses.length, 'curso', 'cursos')}</small><span class="end"><a class="link" href="#masteres">Ver todos</a></span></div><div class="row2 b"><div class="list rv" style="--i:2">${list}</div>${vcard}</div>`;
-  return { title: 'Sigamos con\ntus cursos', sub: `${plural(S.courses.filter(c => c.status !== 'terminado').length, 'curso en marcha', 'cursos en marcha')} · ${plural(S.masters.length, 'máster', 'másteres')} · ${cap(fDate(new Date()))}`, cta: `<button class="btn mint" data-act="new-course">${icon('plus')} Crear curso</button><button class="btn line" data-act="import">${icon('upload')} Importar índice</button><a class="btn line" href="#incidencias">Auditar un PDF</a>`, body: masterStrip() + body, right: rightDefault(true) };
+  const body = `${demoBar()}<div class="sec-h rv" style="--i:2"><h2>Tus cursos</h2><small>${plural(S.courses.length, 'curso', 'cursos')}</small><span class="end"><a class="link" href="#masteres">Ver todos</a></span></div><div class="row2 b"><div class="list rv" style="--i:2">${list}</div>${vcard}</div><div class="row2 perfrow"><section class="card perf rv" style="--i:0"><div class="bars">${barsH}</div><div class="foot"><div><b>Progreso por curso</b><small>${plural(nDone, 'curso completado', 'cursos completados')}</small></div><span class="end">${icon('orbit', 'orbit')}</span></div></section><section class="card rv" style="--i:1"><div class="act"><div class="cols">${cols}</div>${legend}</div>${foot}</section></div>`;
+  return { title: 'Sigamos con\ntus cursos', sub: `${plural(S.courses.filter(c => c.status !== 'terminado').length, 'curso en marcha', 'cursos en marcha')} · ${plural(S.masters.length, 'máster', 'másteres')} · ${cap(fDate(new Date()))}`, cta: `<button class="btn mint" data-act="new-course">${icon('plus')} Crear curso</button><button class="btn line" data-act="import">${icon('upload')} Importar índice</button><a class="btn line" href="#incidencias">Auditar un PDF</a>`, body: courseStrip() + body, right: rightHome() };
 }
 
-function masterStrip() {
-  if (!S.masters.length) return '';
-  return `<div class="mstrip rv" style="--i:0" aria-label="Másteres">${S.masters.map((m, i) => { const t = totals(S.courses.filter(c => c.masterId === m.id)); return `<button class="mdot" data-go="master-${m.id}" title="${esc(m.name)} · ${t.pct}%" style="--p:${t.pct}%;--i:${i}"><span>${esc((m.code || initials(m.name)).slice(0, 4))}</span></button>`; }).join('')}</div>`;
+function courseStrip() {
+  const cs = ordered();
+  if (!cs.length) return '';
+  const max = 14, shown = cs.slice(0, max), rest = cs.length - shown.length;
+  const lab = c => (shortName(c).replace(/[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '') || initials(c.name)).slice(0, 3).toUpperCase();
+  return `<div class="mstrip rv" style="--i:0" aria-label="Cursos">${shown.map((c, i) => { const p = courseStats(c).pct; return `<button class="mdot" data-go="curso-${c.id}" title="${esc(c.name)} · ${p}%" style="--p:${p}%;--i:${i}"><span>${esc(lab(c))}</span></button>`; }).join('')}${rest > 0 ? `<button class="mdot more" data-go="masteres" title="Ver todos los cursos" style="--p:0%;--i:${shown.length}"><span>+${rest}</span></button>` : ''}</div>`;
 }
 
 /* ---------- Vista: Másteres ---------- */
@@ -285,38 +289,74 @@ function paneVideos(c) {
 
 /* ---------- Vista: Calendario ---------- */
 function weekStart(off) { const t = new Date(); t.setHours(0, 0, 0, 0); return addDays(t, -((t.getDay() + 6) % 7) + off * 7); }
-function vCal() {
-  const ws = weekStart(ui.week), days = Array.from({ length: 7 }, (_, i) => addDays(ws, i)), tk = ymd();
-  const label = `${fShort(days[0])} – ${fShort(days[6])} ${days[6].getFullYear()}`;
-  const bar = `<div class="wk-bar rv" style="--i:0"><button class="ib" data-act="week" data-id="-1" aria-label="Semana anterior">${icon('chev-l')}</button><button class="btn sm ghost" data-act="week" data-id="0">Hoy</button><button class="ib" data-act="week" data-id="1" aria-label="Semana siguiente">${icon('chev-r')}</button><b>${label}</b><span class="end"><span class="tiny">Semanal</span><button class="btn sm pri" data-act="new-event">${icon('plus')} Evento</button></span></div>`;
-  const head = days.map(d => { const k = ymd(d), dls = S.courses.filter(c => c.deadline === k); return `<div class="${k === tk ? 'today' : ''}"><small>${fmt(d, { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b>${dls.map(c => `<a class="dl" href="#curso-${c.id}" title="Entrega: ${esc(c.name)}">Entrega ${esc(shortName(c))}</a>`).join('')}</div>`; }).join('');
-  const hours = Array.from({ length: H1 - H0 }, (_, i) => `<div>${pad(H0 + i)}:00</div>`).join('');
-  let ei = 0;
-  const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes();
-  const cols = days.map(d => {
-    const k = ymd(d), evs = S.events.filter(e => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start));
-    const lanes = [], lane = new Map();
-    evs.forEach(e => { let l = lanes.findIndex(end => end <= toMin(e.start)); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(e.end); lane.set(e.id, l); });
-    const w = Math.max(1, lanes.length);
-    const blocks = evs.map(e => {
-      const a = Math.min(Math.max(toMin(e.start), H0 * 60), H1 * 60 - 30), b = Math.min(Math.max(toMin(e.end), a + 30), H1 * 60);
-      const top = (a - H0 * 60) / 60 * HH, h = Math.max((b - a) / 60 * HH - 4, 30), c = getC(e.courseId);
-      return `<button class="ev ${tone(e.courseId || e.id)}" style="top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="edit-event" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(e.start)}–${esc(e.end)}${c ? ' · ' + esc(shortName(c)) : ''}</small></button>`;
-    }).join('');
-    const now = k === tk && nowM >= H0 * 60 && nowM <= H1 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * HH}px"></div>` : '';
-    return `<div class="dcol" data-date="${k}">${blocks}${now}</div>`;
+const CAL_VIEWS = [['mes', 'Mensual'], ['bisemana', 'Bisemanal'], ['semana', 'Semanal']];
+const monthBase = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + ui.cm, 1); };
+const weeksFrom = d => Math.round((addDays(d, -((d.getDay() + 6) % 7)) - weekStart(0)) / 6048e5);
+function calFocus(d) { const t = new Date(); ui.cm = (d.getFullYear() - t.getFullYear()) * 12 + d.getMonth() - t.getMonth(); ui.week = weeksFrom(d); ui.mini = null; }
+function monthLike(start, nWeeks, month, maxEv) {
+  const tk = ymd();
+  const head = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => `<span>${x}</span>`).join('');
+  const cells = Array.from({ length: nWeeks * 7 }, (_, i) => {
+    const d = addDays(start, i), k = ymd(d);
+    const evs = S.events.filter(e => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start));
+    const dls = S.courses.filter(c => c.deadline === k);
+    const chips = evs.slice(0, maxEv).map(e => `<button class="mev ${tone(e.courseId || e.id)}" data-act="edit-event" data-id="${e.id}" title="${esc(e.title)} · ${esc(e.start)}–${esc(e.end)}"><i>${esc(e.start)}</i>${esc(e.title)}</button>`).join('');
+    const more = evs.length > maxEv ? `<button class="mmore" data-act="mc-day" data-id="${k}">+${evs.length - maxEv} más</button>` : '';
+    const dl = dls.map(c => `<button class="mdl" data-go="curso-${c.id}" title="Entrega: ${esc(c.name)}">Entrega ${esc(shortName(c))}</button>`).join('');
+    const out = month != null && d.getMonth() !== month;
+    const mn = d.getDate() === 1 ? `${d.getDate()} ${fmt(d, { month: 'short' }).replace('.', '')}` : d.getDate();
+    return `<div class="mc ${out ? 'out' : ''} ${k === tk ? 'today' : ''}" data-act="new-event" data-date="${k}"><span class="mn">${mn}</span>${dl}${chips}${more}</div>`;
   }).join('');
-  const grid = `<div class="wk rv" style="--i:1"><div class="wk-scroll"><div class="wk-in" style="--hh:${HH}px"><div class="wk-days"><div></div>${head}</div><div class="wk-body" style="height:${(H1 - H0) * HH}px"><div class="wk-hours">${hours}</div>${cols}<div class="slot-ghost" id="ghost">${icon('plus')}</div></div></div></div></div>`;
-  const nEv = S.events.filter(e => e.date >= ymd(days[0]) && e.date <= ymd(days[6])).length;
-  return { title: 'Mi calendario', cta: `<button class="btn mint" data-act="new-event">${icon('plus')} Nuevo evento</button>`, sub: `${cap(fDate(new Date()))} · ${plural(nEv, 'evento', 'eventos')} esta semana`, body: demoBar() + bar + grid, right: profile() + miniCal() + upcomingSec(4, 'Próximas citas') };
+  return `<div class="mg rv" style="--i:1"><div class="mg-h">${head}</div><div class="mg-b" style="--rows:${nWeeks}">${cells}</div></div>`;
 }
-function miniCal() {
-  const ws0 = weekStart(ui.week), base = ui.mini || new Date(ws0.getFullYear(), ws0.getMonth(), 1);
+function vCal() {
+  const v = ui.calView, tk = ymd();
+  let label, grid, k0, k1, per;
+  if (v === 'semana') {
+    const ws = weekStart(ui.week), days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+    label = `${fShort(days[0])} – ${fShort(days[6])} ${days[6].getFullYear()}`; k0 = ymd(days[0]); k1 = ymd(days[6]); per = 'esta semana';
+    const head = days.map(d => { const k = ymd(d), dls = S.courses.filter(c => c.deadline === k); return `<div class="${k === tk ? 'today' : ''}"><small>${fmt(d, { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b>${dls.map(c => `<a class="dl" href="#curso-${c.id}" title="Entrega: ${esc(c.name)}">Entrega ${esc(shortName(c))}</a>`).join('')}</div>`; }).join('');
+    const hours = Array.from({ length: H1 - H0 }, (_, i) => `<div>${pad(H0 + i)}:00</div>`).join('');
+    let ei = 0;
+    const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes();
+    const cols = days.map(d => {
+      const k = ymd(d), evs = S.events.filter(e => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start));
+      const lanes = [], lane = new Map();
+      evs.forEach(e => { let l = lanes.findIndex(end => end <= toMin(e.start)); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(e.end); lane.set(e.id, l); });
+      const w = Math.max(1, lanes.length);
+      const blocks = evs.map(e => {
+        const a = Math.min(Math.max(toMin(e.start), H0 * 60), H1 * 60 - 30), b = Math.min(Math.max(toMin(e.end), a + 30), H1 * 60);
+        const top = (a - H0 * 60) / 60 * HH, h = Math.max((b - a) / 60 * HH - 4, 30), c = getC(e.courseId);
+        return `<button class="ev ${tone(e.courseId || e.id)}" style="top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="edit-event" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(e.start)}–${esc(e.end)}${c ? ' · ' + esc(shortName(c)) : ''}</small></button>`;
+      }).join('');
+      const now = k === tk && nowM >= H0 * 60 && nowM <= H1 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * HH}px"></div>` : '';
+      return `<div class="dcol" data-date="${k}">${blocks}${now}</div>`;
+    }).join('');
+    grid = `<div class="wk rv" style="--i:1"><div class="wk-scroll"><div class="wk-in" style="--hh:${HH}px"><div class="wk-days"><div></div>${head}</div><div class="wk-body" style="height:${(H1 - H0) * HH}px"><div class="wk-hours">${hours}</div>${cols}<div class="slot-ghost" id="ghost">${icon('plus')}</div></div></div></div></div>`;
+  } else if (v === 'bisemana') {
+    const ws = weekStart(ui.week), we = addDays(ws, 13);
+    label = `${fShort(ws)} – ${fShort(we)} ${we.getFullYear()}`; k0 = ymd(ws); k1 = ymd(we); per = 'en estas dos semanas';
+    grid = monthLike(ws, 2, null, 6);
+  } else {
+    const b = monthBase(), first = b, last = new Date(b.getFullYear(), b.getMonth() + 1, 0), start = addDays(first, -((first.getDay() + 6) % 7));
+    const weeks = Math.ceil(((first.getDay() + 6) % 7 + last.getDate()) / 7);
+    label = cap(fmt(b, { month: 'long', year: 'numeric' })); k0 = ymd(first); k1 = ymd(last); per = 'este mes';
+    grid = monthLike(start, weeks, b.getMonth(), 3);
+  }
+  const prevL = v === 'mes' ? 'Mes anterior' : v === 'bisemana' ? 'Quincena anterior' : 'Semana anterior', nextL = v === 'mes' ? 'Mes siguiente' : v === 'bisemana' ? 'Quincena siguiente' : 'Semana siguiente';
+  const seg = `<span class="seg-mini" role="group" aria-label="Vista del calendario">${CAL_VIEWS.map(([id, t]) => `<button class="${v === id ? 'on' : ''}" data-act="cal-view" data-id="${id}" aria-pressed="${v === id}">${t}</button>`).join('')}</span>`;
+  const bar = `<div class="wk-bar rv" style="--i:0"><button class="ib" data-act="week" data-id="-1" aria-label="${prevL}">${icon('chev-l')}</button><button class="btn sm ghost" data-act="week" data-id="0">Hoy</button><button class="ib" data-act="week" data-id="1" aria-label="${nextL}">${icon('chev-r')}</button><b>${label}</b><span class="end">${seg}<button class="btn sm pri" data-act="new-event">${icon('plus')} Evento</button></span></div>`;
+  const nEv = S.events.filter(e => e.date >= k0 && e.date <= k1).length;
+  return { title: 'Mi calendario', cta: `<button class="btn mint" data-act="new-event">${icon('plus')} Nuevo evento</button>`, sub: `${cap(fDate(new Date()))} · ${plural(nEv, 'evento', 'eventos')} ${per}`, body: demoBar() + bar + grid, right: profile() + (v === 'mes' ? '' : miniCal()) + upcomingSec(4, 'Próximas citas') };
+}
+function miniBase() { const t = new Date(); return ui.mini || (ui.route === 'calendario' ? (() => { const w = weekStart(ui.week); return new Date(w.getFullYear(), w.getMonth(), 1); })() : new Date(t.getFullYear(), t.getMonth(), 1)); }
+function miniCal(o = {}) {
+  const ws0 = weekStart(ui.week), base = miniBase();
   const y = base.getFullYear(), mo = base.getMonth(), first = new Date(y, mo, 1), start = addDays(first, -((first.getDay() + 6) % 7));
-  const ws = ymd(ws0), we = ymd(addDays(ws0, 6)), tk = ymd();
+  const showWk = !o.home, ws = ymd(ws0), we = ymd(addDays(ws0, ui.calView === 'bisemana' ? 13 : 6)), tk = ymd();
   const has = new Set([...S.events.map(e => e.date), ...S.courses.map(c => c.deadline).filter(Boolean)]);
-  const cells = Array.from({ length: 42 }, (_, i) => { const d = addDays(start, i), k = ymd(d); const cls = [d.getMonth() !== mo ? 'out' : '', k === tk ? 'now' : '', k >= ws && k <= we ? 'wk' : '', has.has(k) ? 'has' : ''].join(' '); return `<button class="${cls}" data-act="mini-day" data-id="${k}" aria-label="${fDate(d)}">${d.getDate()}</button>`; }).join('');
-  return `<section class="mini rv" style="--i:1"><div class="mini-h"><button class="ib" data-act="mini" data-id="-1" aria-label="Mes anterior">${icon('chev-l')}</button><b>${cap(fmt(base, { month: 'long', year: 'numeric' }))}</b><button class="ib" data-act="mini" data-id="1" aria-label="Mes siguiente">${icon('chev-r')}</button></div><div class="mini-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${cells}</div></section>`;
+  const cells = Array.from({ length: 42 }, (_, i) => { const d = addDays(start, i), k = ymd(d); const cls = [d.getMonth() !== mo ? 'out' : '', k === tk ? 'now' : '', showWk && k >= ws && k <= we ? 'wk' : '', has.has(k) ? 'has' : ''].join(' '); return `<button class="${cls}" data-act="mini-day" data-id="${k}" aria-label="${fDate(d)}">${d.getDate()}</button>`; }).join('');
+  return `<section class="mini rv" style="--i:1"><div class="mini-h"><button class="ib" data-act="mini" data-id="-1" aria-label="Mes anterior">${icon('chev-l')}</button><b>${cap(fmt(base, { month: 'long', year: 'numeric' }))}</b><button class="ib" data-act="mini" data-id="1" aria-label="Mes siguiente">${icon('chev-r')}</button></div><div class="mini-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${cells}</div>${o.home ? `<div class="mini-f"><button class="btn ghost sm" data-go="calendario">Abrir calendario</button><button class="btn ghost sm" data-act="new-event" data-date="${tk}">${icon('plus')} Evento</button></div>` : ''}</section>`;
 }
 
 /* ---------- Vista: Vídeos ---------- */
@@ -361,6 +401,22 @@ const VIEWS = { panel: vPanel, masteres: vMasters, curso: vCourse, calendario: v
 
 /* ---------- Dibujo y animación ---------- */
 let booted = false, navPlaced = false;
+/* ---------- Tema claro / oscuro ---------- */
+const curTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+function paintThemeBtn() {
+  const b = $('#theme-btn'), d = curTheme() === 'dark';
+  if (!b) return;
+  b.innerHTML = icon(d ? 'sun' : 'moon');
+  b.setAttribute('aria-label', d ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  b.title = d ? 'Modo claro' : 'Modo oscuro';
+  b.setAttribute('aria-pressed', String(d));
+}
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('tt.theme', t); } catch (e) { /* sin almacenamiento */ }
+  const m = document.querySelector('meta[name=color-scheme]'); if (m) m.content = t;
+  paintThemeBtn();
+}
 function draw(anim) {
   const fe = document.activeElement, fid = fe && fe.id && fe.matches('input,textarea,select') ? fe.id : null;
   const sel = fid && typeof fe.selectionStart === 'number' ? [fe.selectionStart, fe.selectionEnd] : null;
@@ -654,7 +710,7 @@ const FORMS = {
     if (toMin(vals.end) <= toMin(vals.start)) { toast('La hora de fin debe ser posterior al inicio'); return; }
     const id = f.dataset.id;
     if (id) Object.assign(S.events.find(e => e.id === id), vals); else S.events.push({ id: uid('ev'), ...vals });
-    if (ui.route === 'calendario') { const dd = parseYmd(vals.date); ui.week = Math.round((addDays(dd, -((dd.getDay() + 6) % 7)) - weekStart(0)) / 6048e5); ui.mini = null; }
+    if (ui.route === 'calendario') calFocus(parseYmd(vals.date));
     closeModal(); commit(); toast(id ? 'Evento actualizado' : 'Evento creado');
   },
   video(f, d) {
@@ -866,9 +922,12 @@ const ACTS = {
   'new-event': t => eventForm(null, { date: t.dataset.date, cid: t.dataset.cid || (ui.route === 'curso' ? ui.param : '') }),
   'edit-event': (t, id) => { $('#bell-pop').hidden = true; eventForm(S.events.find(e => e.id === id)); },
   'del-event': (t, id) => { snap(); const ev = S.events.find(e => e.id === id); if (ev) toBin('evento', ev.title, { item: ev }, getC(ev.courseId)); S.events = S.events.filter(e => e.id !== id); closeModal(); commit(); toast('Evento enviado a la papelera', true); },
-  week: (t, id) => { ui.week = +id === 0 ? 0 : ui.week + +id; ui.mini = null; draw(false); replay('.ev'); },
-  mini: (t, id) => { const ws = weekStart(ui.week), b = ui.mini || new Date(ws.getFullYear(), ws.getMonth(), 1); ui.mini = new Date(b.getFullYear(), b.getMonth() + +id, 1); draw(false); },
-  'mini-day': (t, id) => { const d = parseYmd(id); ui.week = Math.round((addDays(d, -((d.getDay() + 6) % 7)) - weekStart(0)) / 6048e5); ui.mini = new Date(d.getFullYear(), d.getMonth(), 1); if (ui.route !== 'calendario') go('calendario'); else { draw(false); replay('.ev'); } },
+  week: (t, id) => { const n = +id, v = ui.calView; if (n === 0) { ui.week = 0; ui.cm = 0; } else if (v === 'mes') ui.cm += n; else if (v === 'bisemana') ui.week += 2 * n; else ui.week += n; ui.mini = null; draw(false); replay('.ev'); },
+  'cal-view': (t, id) => { const prev = ui.calView; if (id === prev) return; const t0 = new Date(); if (id === 'mes') { const d = addDays(weekStart(ui.week), 3); ui.cm = (d.getFullYear() - t0.getFullYear()) * 12 + d.getMonth() - t0.getMonth(); } else if (prev === 'mes') { ui.week = ui.cm === 0 ? 0 : weeksFrom(monthBase()); } ui.calView = id; try { localStorage.setItem('tt.calview', id); } catch (e) { /* sin almacenamiento */ } ui.mini = null; draw(false); replay('.ev'); },
+  'mc-day': (t, id) => { calFocus(parseYmd(id)); ui.calView = 'semana'; try { localStorage.setItem('tt.calview', 'semana'); } catch (e) { /* sin almacenamiento */ } draw(false); replay('.ev'); },
+  theme: () => { setTheme(curTheme() === 'dark' ? 'light' : 'dark'); },
+  mini: (t, id) => { const b = miniBase(); ui.mini = new Date(b.getFullYear(), b.getMonth() + +id, 1); draw(false); },
+  'mini-day': (t, id) => { const d = parseYmd(id); calFocus(d); ui.mini = new Date(d.getFullYear(), d.getMonth(), 1); if (ui.route !== 'calendario') go('calendario'); else { draw(false); replay('.ev'); } },
   'act-nav': (t, id) => { ui.act = Math.max(0, ui.act + +id); draw(false); replay('.seg'); },
   'up-more': () => { ui.upMore = !ui.upMore; draw(false); },
   vfilter: (t, id) => { ui.vf = id; draw(false); replay('.vr.li'); },
@@ -1089,7 +1148,7 @@ function incCard(i, code, k, next) {
   const ch = cambios.length ? `<ul class="inc-ch">${cambios.map(c => { const [a, b] = String(c).split(/\s*(?:→|->)\s*/); return `<li><del>${esc(a)}</del>${b !== undefined ? `${icon('arrow')}<ins>${esc(b)}</ins>` : ''}</li>`; }).join('')}</ul>` : '';
   const when = i.doneAt ? fShort(new Date(i.doneAt)) : '';
   const copyBtn = i.poner ? `<button class="lnk" data-act="inc-copy" data-id="${esc(i.id)}" data-f="poner">Copiar «Poner» ${icon('chev-r')}</button>` : '';
-  return `<article class="inc li ${i.done ? 'done' : ''} ${next ? 'next' : ''}" style="--i:${Math.min(k, 8)}" id="row-${esc(i.id)}"><header class="inc-band"><button class="inc-ck" data-act="inc-toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${i.done ? 'Desmarcar' : 'Marcar'} ${code} como corregida" title="${i.done ? 'Corregida' : 'Marcar como corregida'}">${icon('tick')}</button><p class="inc-ttl">${esc(i.problema || (i.epigrafe ? 'Cambio en ' + i.epigrafe : 'Incidencia'))}</p>${next ? '<span class="inc-next">Sigue aquí</span>' : ''}<span class="inc-card" aria-hidden="true"><em>${code}</em><i></i></span></header><div class="inc-in"><div class="inc-top"><div class="inc-half"><small>Ubicación</small><div class="inc-row"><span class="chipf"><i class="flag f-ud"></i>${esc(udShort)} ${icon('chev-d')}</span><b class="bignum">${esc(epNum || '—')}</b></div><p class="inc-sub">${esc(epTitle || i.ud || 'Sin epígrafe')}</p></div><div class="inc-half"><small>Categoría</small><div class="inc-row"><span class="chipf"><i class="flag k-${norm(i.categoria)}"></i>${esc(i.categoria || '—')} ${icon('chev-d')}</span><b class="bignum">${code}</b></div><p class="inc-sub">${partOf(i) === 'I' ? 'Lo piden las instrucciones' : 'Propuesta propia'}</p></div></div>${swap}${ch}<div class="inc-meta"><div><span class="mi">${icon('search')}</span><span><small>Buscar con Ctrl+F</small><b class="${mono}">${esc(i.buscar || '—')}</b></span>${i.buscar ? `<button class="ib" data-act="inc-copy" data-id="${esc(i.id)}" data-f="buscar" aria-label="Copiar el texto para buscar" title="Copiar">${icon('copy')}</button>` : ''}</div><div><span class="mi">${icon('file')}</span><span><small>Zona del epígrafe</small><b>${esc(i.zona || '—')}</b></span>${copyBtn}</div></div>${i.nota ? `<p class="inc-note">${icon('alert')}<span>${esc(i.nota)}</span></p>` : ''}<button class="inc-go" data-act="inc-toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.done}">${i.done ? `${icon('tick')} Corregida${who ? ' por ' + esc(who) : ''}${when ? ' · ' + esc(when) : ''}` : 'Marcar como corregida'}</button></div></article>`;
+  return `<article class="inc li ${i.done ? 'done' : ''} ${next ? 'next' : ''}" style="--i:${Math.min(k, 8)}" id="row-${esc(i.id)}"><header class="inc-band"><button class="inc-ck" data-act="inc-toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${i.done ? 'Desmarcar' : 'Marcar'} ${code} como corregida" title="${i.done ? 'Corregida' : 'Marcar como corregida'}">${icon('tick')}</button><p class="inc-ttl">${esc(incTitle(i))}</p>${next ? '<span class="inc-next">Sigue aquí</span>' : ''}<span class="inc-card" aria-hidden="true"><em>${code}</em><i></i></span></header><div class="inc-in"><div class="inc-top"><div class="inc-half"><small>Ubicación</small><div class="inc-row"><span class="chipf"><i class="flag f-ud"></i>${esc(udShort)} ${icon('chev-d')}</span><b class="bignum">${esc(epNum || '—')}</b></div><p class="inc-sub">${esc(epTitle || i.ud || 'Sin epígrafe')}</p></div><div class="inc-half"><small>Categoría</small><div class="inc-row"><span class="chipf"><i class="flag k-${norm(i.categoria)}"></i>${esc(i.categoria || '—')} ${icon('chev-d')}</span><b class="bignum">${code}</b></div><p class="inc-sub">${partOf(i) === 'I' ? 'Lo piden las instrucciones' : 'Propuesta propia'}</p></div></div>${swap}${ch}<div class="inc-meta"><div><span class="mi">${icon('search')}</span><span><small>Buscar con Ctrl+F</small><b class="${mono}">${esc(i.buscar || '—')}</b></span>${i.buscar ? `<button class="ib" data-act="inc-copy" data-id="${esc(i.id)}" data-f="buscar" aria-label="Copiar el texto para buscar" title="Copiar">${icon('copy')}</button>` : ''}</div><div><span class="mi">${icon('file')}</span><span><small>Zona del epígrafe</small><b>${esc(i.zona || '—')}</b></span>${copyBtn}</div></div>${i.nota ? `<p class="inc-note">${icon('alert')}<span>${esc(i.nota)}</span></p>` : ''}<button class="inc-go" data-act="inc-toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.done}">${i.done ? `${icon('tick')} Corregida${who ? ' por ' + esc(who) : ''}${when ? ' · ' + esc(when) : ''}` : 'Marcar como corregida'}</button></div></article>`;
 }
 function vAudit() {
   const a = AU.list.find(x => x.id === ui.param && !x._del);
@@ -1259,6 +1318,12 @@ function parseLine(l) {
   try { return JSON.parse(s); } catch (e) { return null; }
 }
 let beatAt = 0;
+function incTitle(i) {
+  if (i.problema) return i.problema;
+  const where = [i.epigrafe, i.zona].filter(Boolean).join(' · ');
+  if (!i.quitar && i.poner && !i.cambios.length) return 'Añadir' + (where ? ' en ' + where : ' contenido nuevo');
+  return where ? 'Cambio en ' + where : 'Incidencia';
+}
 function addInc(a, k, n, o, upd) {
   const s = v => String(v ?? '').trim();
   const cat = CATS.find(c => norm(c) === norm(o.categoria)) || 'Rigor';
@@ -1455,6 +1520,8 @@ const LABEL_KEY = { 'categoría': 'categoria', 'categoria': 'categoria', problem
 function guessCat(i) {
   const s = norm([i.problema, i.nota].join(' '));
   if (/version|obsolet|desfas|deprecad|retirad|ya no existe|actualiz|vigente|eol|fin de soporte/.test(s)) return 'Obsolescencia';
+  const t = norm(String(i.poner || '').slice(0, 700));
+  if (/derog|desplazad|sustituy|sustituido|quedo obsolet|dejo de |ya no se |hasta mysql|ha desaparecid|retirad|heredad|obsolet|hoy (esta|ha|el|la|su|solo)|actualmente|desde (mysql|ggplot2|r )\d|desde \d{4}/.test(t)) return 'Obsolescencia';
   if (/codigo|comando|sintaxis|flag|funcion|compila|script/.test(s) || /[;{}]|\(\)|=\s*\w/.test(i.quitar || '')) return 'Código';
   if (i.cambios.length || /tilde|errata|ortograf|puntuaci|falta/.test(s)) return 'Errata';
   return 'Rigor';
@@ -1468,13 +1535,34 @@ function parseAudit(text) {
     out.incs.forEach(i => { if (!CATS.includes(i.categoria)) i.categoria = CATS.find(c => norm(c) === norm(i.categoria)) || guessCat(i); });
     return out;
   }
+  /* Normaliza las formas que el modelo usa para varios cambios dentro de una misma incidencia */
+  const unqx = s => s.trim().replace(/^[`«"“'*]+|[`»"”'*]+$/g, '').trim();
+  const pre = [];
+  let fz = 0;
+  const srcLines = src.split('\n'), nz = srcLines.map((l, i) => [l.trim(), i]).filter(x => x[0]);
+  if (nz.length > 2 && /^`{3,}\s*(markdown|md|text|txt)?$/i.test(nz[0][0]) && /^`{3,}$/.test(nz[nz.length - 1][0])) { srcLines[nz[0][1]] = ''; srcLines[nz[nz.length - 1][1]] = ''; }
+  for (const raw of srcLines) {
+    const fm0 = /^\s*(`{3,})(.*)$/.exec(raw);
+    if (fm0 && (!fz || (fm0[1].length >= fz && !fm0[2].trim()))) { fz = fz ? 0 : fm0[1].length; pre.push(raw); continue; }
+    if (fz || /^\s*>/.test(raw)) { pre.push(raw); continue; }
+    let l = raw, m;
+    if ((m = /^\s*\*{0,2}T[ií]tulo\.?\*{0,2}\s*Quitar:\s*(.+?)\s*→\s*Poner:\s*(.+)$/i.exec(l))) { const a = unqx(m[1]), b = unqx(m[2]); pre.push('**Buscar:** `' + a + '`', '**Quitar:** `' + a + '`', '**Poner:** `' + b + '`'); continue; }
+    l = l.replace(/^(\s*[-•*]?\s*)\*\*\d+\.\*\*\s+(?=(?:Buscar|Quitar|Poner)\b)/i, '$1');
+    if ((m = /^(.*?)\s+→\s+(?:\*\*)?Poner(?:\*\*)?:\s*(.*)$/i.exec(l)) && /^\s*[-•*]?\s*(?:\*\*)?(?:Buscar|Quitar)\b/i.test(m[1])) { pre.push(m[1], '**Poner:** ' + m[2]); continue; }
+    if ((m = /^\s*\*\*\d+\.\*\*\s+(.*)$/.exec(l)) && /buscar\s+`/i.test(m[1])) { const bm = /buscar\s+`([^`]+)`/i.exec(m[1]); pre.push('**Buscar:** `' + bm[1] + '`', '**Nota:** ' + m[1]); continue; }
+    if ((m = /^\s*\*\*(Quitar|Poner)\*\*\s*\((.*)\)\s*:\s*$/i.exec(l))) { pre.push('**Nota:** ' + m[1] + ' (' + m[2] + ')', '**' + m[1] + ':**'); continue; }
+    pre.push(l);
+  }
+  const lines = pre;
   let part = 'I', ud = '', cur = null, field = null, quoteMode = false, sec = 'body', extra = [], sub = 0;
   const strip = s => s.replace(/\*\*/g, '').replace(/^\s*#{1,6}\s*/, '').replace(/^\s*[-•*]\s+(?=\S+\s*:)/, '').trim();
-  const unq = s => s.trim().replace(/^[`«"“']+|[`»"”']+$/g, '').trim();
+  const unq = s => s.trim().replace(/^[`«"“'*]+|[`»"”'*]+$/g, '').trim();
   const add = (k, v) => { cur[k] = cur[k] ? cur[k] + '\n' + v : v; };
   const close = () => {
     if (!cur) return;
     for (const k of ['problema', 'quitar', 'poner', 'nota', 'buscar', 'zona', 'epigrafe']) cur[k] = String(cur[k] || '').replace(/\n{3,}/g, '\n\n').trim();
+    cur.nota = cur.nota.replace(/\*\*/g, '');
+    for (const k of ['quitar', 'poner']) cur[k] = cur[k].replace(/^\*([^*\s](?:.*[^*\s])?)\*$/gm, '$1');
     if (extra.length) { const e = extra.join('\n').trim(); if (!cur.problema) cur.problema = e; else cur.nota = [cur.nota, e].filter(Boolean).join('\n'); }
     const cat = CATS.find(c => norm(c) === norm(cur.categoria));
     cur.categoria = cat || guessCat(cur);
@@ -1490,10 +1578,12 @@ function parseAudit(text) {
     cur = { parte: p, code, ud: u, epigrafe: segs[0] || '', zona: segs.slice(1).join(' › '), categoria: '', problema: '', buscar: '', quitar: '', poner: '', cambios: [], nota: '' };
     sub = 0;
   };
-  let inFence = false;
-  for (const raw of src.split('\n')) {
-    const fence = /^\s*```/.test(raw);
-    if (fence) { inFence = !inFence; if (cur && field && /^(quitar|poner|nota)$/.test(field) && !/^\s*```\s*\w*\s*$/.test(raw)) add(field, raw); continue; }
+  let inFence = false, fenceLen = 3;
+  for (const raw of lines) {
+    if (sec === 'src') continue;
+    const fm = /^\s*(`{3,})(.*)$/.exec(raw), fence = !!fm && (!inFence || (fm[1].length >= fenceLen && !fm[2].trim()));
+    if (fence) { if (inFence) inFence = false; else { inFence = true; fenceLen = fm[1].length; } if (cur && field && /^(quitar|poner|nota)$/.test(field) && !/^\s*```\s*\w*\s*$/.test(raw)) add(field, raw); continue; }
+    if (inFence) { if (cur && field && /^(quitar|poner|nota)$/.test(field)) add(field, raw); continue; }
     const quoted = /^\s*>/.test(raw);
     const body = quoted ? raw.replace(/^\s*>\s?/, '') : raw;
     const plain = strip(body);
@@ -1504,6 +1594,7 @@ function parseAudit(text) {
       if (!cur && (m = /^curso\s*:\s*(.+)$/i.exec(pl))) { out.title = m[1].trim(); continue; }
       if (!cur && (m = /^archivo\s*:\s*(.+)$/i.exec(pl))) { out.file = m[1].trim(); continue; }
       if (/^(-{3,}|_{3,}|\*{3,})$/.test(pl)) { if (cur && field !== 'quitar' && field !== 'poner') field = null; continue; }
+      if (/^(sources?|fuentes)\s*:?\s*$/i.test(pl)) { close(); sec = 'src'; continue; }
       if (/^(primera parte|parte i\b)/i.test(pl)) { close(); part = 'I'; sec = 'body'; continue; }
       if (/^(segunda parte|parte p\b|parte ii\b)/i.test(pl)) { close(); part = 'P'; sec = 'body'; continue; }
       if (/^observaciones generales/i.test(pl)) { close(); sec = 'obs'; continue; }
@@ -1519,12 +1610,24 @@ function parseAudit(text) {
       if (UD_RE.test(pl) && (isHead || (!field && pl.length < 160)) && !LABEL_RE.test(pl)) { close(); ud = pl.replace(/[*`]+/g, '').trim(); continue; }
       if (!cur && !out.title && /:\s*cambios para el manual\s*$/i.test(pl)) { out.title = pl.replace(/:\s*cambios para el manual\s*$/i, '').trim(); continue; }
       if (!cur && !out.title && /^#\s/.test(body.trim()) && !/parte/i.test(pl)) { out.title = pl.replace(/:\s*cambios para el manual\s*$/i, '').trim(); continue; }
+      const am = cur && /(^\s*(?:[-•*]\s+)?|[.:]\s+)\*\*(?:\d+\.\s*)?A[ñn]adir:?\*\*:?\s*(.*)$/i.exec(body);
+      if (am) {
+        const pref = body.slice(0, am.index + am[1].length).replace(/\*\*/g, '').trim();
+        if (cur.quitar || cur.poner || cur.cambios.length) { const prev = cur; close(); sub++; cur = { ...prev, code: prev.code.replace(/[a-z]$/, '') + String.fromCharCode(97 + sub % 26), problema: '', buscar: '', quitar: '', poner: '', cambios: [], nota: '' }; }
+        if (pref) extra.push(pref);
+        let z = am[2].replace(/\*\*/g, '').replace(/[:：]\s*$/, '').trim();
+        const zb = /\(buscar\s+`([^`]+)`\)/i.exec(z);
+        if (zb) { cur.buscar = zb[1]; z = z.replace(zb[0], '').replace(/\s+/g, ' ').trim(); }
+        cur.zona = [sub ? '' : cur.zona, z].filter(Boolean).join(' › ');
+        cur.nuevo = true; field = 'poner'; quoteMode = false;
+        continue;
+      }
       if (cur && (m = LABEL_RE.exec(plain))) {
         const k = LABEL_KEY[norm(m[1])] || LABEL_KEY[m[1].toLowerCase()] || norm(m[1]);
         const v = m[2].trim();
         if (k === 'buscar' && cur.buscar && (cur.quitar || cur.poner || cur.cambios.length)) {
           const prev = cur; close(); sub++;
-          cur = { ...prev, code: prev.code.replace(/[a-z]$/, '') + String.fromCharCode(97 + sub), problema: prev.problema, buscar: '', quitar: '', poner: '', cambios: [], nota: '' };
+          cur = { ...prev, code: prev.code.replace(/[a-z]$/, '') + String.fromCharCode(97 + sub % 26), problema: prev.problema, buscar: '', quitar: '', poner: '', cambios: [], nota: '' };
         }
         field = k; quoteMode = false;
         if (k === 'cambios') { if (v && /→|->/.test(v)) cur.cambios.push(unq(v)); continue; }
@@ -1534,7 +1637,11 @@ function parseAudit(text) {
           else cur.buscar = unq(v);
           continue;
         }
-        if (v) { if (k === 'categoria' || k === 'zona' || k === 'epigrafe' || k === 'ud') cur[k] = v.replace(/[`*]/g, '').trim(); else add(k, k === 'quitar' || k === 'poner' ? unq(v) : v); }
+        if (v) {
+          if (k === 'categoria' || k === 'zona' || k === 'epigrafe' || k === 'ud') cur[k] = v.replace(/[`*]/g, '').trim();
+          else if (k === 'quitar' || k === 'poner') { const bm = /^`([^`]+)`\s*[.,;:]?\s*(.+)$/.exec(v); if (bm && !bm[2].includes('`')) { add(k, bm[1]); add('nota', bm[2].replace(/\*\*/g, '')); field = 'nota'; } else { add(k, unq(v)); if (/^(`[^`]*`|\*[^*].*\*)[.,;:]?$/.test(v.trim())) field = 'nota'; } }
+          else add(k, v);
+        }
         continue;
       }
     }
@@ -1800,5 +1907,6 @@ if (S.settings.intro && !reduce) {
 }
 route();
 if (fresh) persist();
+paintThemeBtn();
 bootStore();
 }

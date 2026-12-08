@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<script>try{var t=localStorage.getItem('tt.theme');if(t==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TecnoTech</title>
 <meta name="claude:search" content="TecnoTech es un gestor de cursos de másteres online: índice por temas, checklist, vídeos con código, notas, calendario y una pestaña de incidencias donde se sube el PDF de un curso y se audita. Cada incidencia aparece como una tarjeta con qué buscar, qué quitar y qué poner, y un botón para marcarla como corregida. Estilo de banca digital: verde bosque, menta y salvia, titulares condensados en mayúsculas.">
@@ -10,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -30,6 +32,9 @@
     <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4.5h11l3 3v12H5z"/><path d="M8 4.5v5h7v-5M8 19.5v-6h8v6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
@@ -71,8 +76,10 @@
         <span class="sync" id="sync" role="status"></span>
         <button class="rb" data-act="search" aria-label="Buscar (Ctrl+K)" title="Buscar (Ctrl+K)"><svg class="ic"><use href="#i-search"/></svg></button>
         <button class="rb" data-act="bell" aria-label="Avisos" id="bell" title="Próximos 7 días"><svg class="ic"><use href="#i-bell"/></svg><i class="dot" id="bell-dot"></i></button>
+        <button class="rb" id="theme-btn" data-act="theme" aria-label="Cambiar a modo oscuro" title="Modo oscuro"><svg class="ic"><use href="#i-moon"/></svg></button>
         <button class="rb" data-act="settings" aria-label="Ajustes" title="Ajustes"><svg class="ic"><use href="#i-settings"/></svg></button>
-        <button class="btn dark sm" data-act="backup">Copia de seguridad</button>
+        <button class="rb" data-act="backup" aria-label="Copia de seguridad" title="Copia de seguridad"><svg class="ic"><use href="#i-save"/></svg></button>
+        <button class="rb plus" data-act="new-course" aria-label="Añadir curso" title="Añadir curso"><svg class="ic"><use href="#i-plus"/></svg></button>
         <div class="popover" id="bell-pop" hidden></div>
       </div>
     </header>
@@ -112,9 +119,9 @@
 <div id="modal-root"></div>
 <div id="toasts" aria-live="polite"></div>
 
-<script src="seed.js?v=5"></script>
-<script src="data.js?v=5"></script>
-<script src="store.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="seed.js?v=6"></script>
+<script src="data.js?v=6"></script>
+<script src="store.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
