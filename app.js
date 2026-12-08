@@ -19,7 +19,7 @@ const stored = (() => { const raw = Store.loadLocal(); return raw ? migrate(raw)
 const seed = window.TEMARIO_SEED ? migrate(JSON.parse(JSON.stringify(window.TEMARIO_SEED))) : null;
 let S = stored && !(stored.demo && seed) ? stored : (seed || stored || demoState());
 const fresh = S !== stored;
-const ui = { route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'pend', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex' };
+const ui = { route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
 
 const getC = id => S.courses.find(c => c.id === id);
 const getM = id => S.masters.find(m => m.id === id);
@@ -364,6 +364,7 @@ function draw(anim) {
   afterDraw(anim, prevTab);
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* sin selección */ } } }
   doFlash();
+  if (ui.route === 'auditoria' && ui.pendingWhere && $('.inc')) { ui.pendingWhere = false; setTimeout(autoWhere, reduce ? 50 : 700); }
 }
 function afterDraw(anim, prevTab) {
   const rings = $$('.ring-fg');
@@ -442,6 +443,7 @@ function route() {
   if (r === 'curso' && !getC(p)) { r = 'masteres'; p = null; }
   if (r === 'masteres' && p) { ui.flash = 'mb-' + p; p = null; }
   if (r === 'curso' && p !== ui.param && !ui.keepTab) ui.tab = 'indice';
+  if (r === 'auditoria' && (p !== ui.param || ui.route !== 'auditoria')) ui.pendingWhere = true;
   ui.keepTab = false;
   if (r !== 'calendario') { ui.mini = null; }
   ui.route = r; ui.param = p; ui.upMore = false;
@@ -824,19 +826,32 @@ const ACTS = {
 };
 
 /* ---------- Bosque de la cabecera ---------- */
-function forest() {
-  let sd = 11;
+function fogSvg(W, H, seed) {
+  let sd = seed;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const layer = (n, y0, hMin, hMax, fill) => {
+  const k = H / 1000, r = v => Math.round(v);
+  const pine = (x, base, h, w, T) => {
+    const top = base - h, step = h / T, pts = [];
+    for (let t = 1; t <= T; t++) { const ww = w / 2 * (.1 + .9 * t / T) * (.82 + rnd() * .36), y = top + step * t; pts.push([ww, y]); if (t < T) pts.push([ww * (.38 + rnd() * .12), y - step * .2]); }
+    const tw = Math.max(2, w * .05);
+    return `M${r(x)} ${r(top)}` + pts.map(([dx, y]) => `L${r(x + dx)} ${r(y)}`).join('') + `L${r(x + tw)} ${r(base)}L${r(x - tw)} ${r(base)}` + pts.slice().reverse().map(([dx, y]) => `L${r(x - dx)} ${r(y)}`).join('') + 'Z';
+  };
+  const layer = (n, b0, b1, h0, h1, ratio, T, fill, blur, edge) => {
     let d = '';
     for (let i = 0; i < n; i++) {
-      const x = (i + .1 + rnd() * .8) * (1600 / n), h = hMin + rnd() * (hMax - hMin), w = h * (.36 + rnd() * .1), b = y0 + rnd() * 10;
-      for (let t = 0; t < 3; t++) { const ty = b - h * t * .26, tw = w * (1 - t * .24), th = h * (.5 - t * .06); d += `M${x.toFixed(1)} ${(ty - th).toFixed(1)}L${(x + tw / 2).toFixed(1)} ${ty.toFixed(1)}L${(x - tw / 2).toFixed(1)} ${ty.toFixed(1)}Z`; }
-      d += `M${(x - 1.5).toFixed(1)} ${b.toFixed(1)}h3v8h-3z`;
+      let x = (i + rnd()) * (W / n);
+      if (edge) x = rnd() < .5 ? rnd() * W * .28 : W - rnd() * W * .28;
+      const h = (h0 + rnd() * (h1 - h0)) * k;
+      d += pine(x, (b0 + rnd() * (b1 - b0)) * k, h, h * ratio * (.85 + rnd() * .3), T);
     }
-    return `<path d="${d}" fill="${fill}"/>`;
+    return `<path d="${d}" fill="${fill}"${blur ? ` filter="url(#b${String(blur).replace('.', '')})"` : ''}/>`;
   };
-  return `<svg viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--frame)"/><stop offset="1" stop-color="#4f6f62"/></linearGradient><linearGradient id="fmist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--frame)" stop-opacity=".95"/><stop offset=".45" style="stop-color:var(--frame)" stop-opacity="0"/></linearGradient></defs><rect width="1600" height="240" fill="url(#fsky)"/>${layer(64, 150, 50, 95, '#9bb3a8')}${layer(56, 182, 70, 125, '#5e8070')}${layer(46, 214, 90, 160, '#2b5546')}${layer(40, 250, 110, 190, '#0e3a2d')}<rect width="1600" height="240" fill="url(#fmist)"/></svg>`;
+  const fog = (y0, y1, o) => `<rect x="0" y="${r(y0 * k)}" width="${W}" height="${r((y1 - y0) * k)}" fill="url(#fg)" opacity="${o}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1ef"/><stop offset=".55" stop-color="#c7d2cc"/><stop offset="1" stop-color="#9fb0a8"/></linearGradient><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f5" stop-opacity="0"/><stop offset=".5" stop-color="#f4f6f5" stop-opacity="1"/><stop offset="1" stop-color="#f4f6f5" stop-opacity="0"/></linearGradient><filter id="b3"><feGaussianBlur stdDeviation="${(3 * k + .6).toFixed(1)}"/></filter><filter id="b2"><feGaussianBlur stdDeviation="${(2 * k + .4).toFixed(1)}"/></filter><filter id="b1"><feGaussianBlur stdDeviation="${(1 * k + .2).toFixed(1)}"/></filter></defs><rect width="${W}" height="${H}" fill="url(#sky)"/>${layer(48, 560, 600, 180, 300, .3, 5, '#b3c1ba', 3)}${fog(380, 720, .6)}${layer(38, 680, 720, 260, 380, .3, 6, '#91a49b', 2)}${fog(520, 820, .45)}${layer(30, 830, 870, 360, 520, .29, 8, '#66796f', 1)}${fog(680, 940, .3)}${layer(20, 1000, 1040, 520, 760, .28, 10, '#3d5249', 0)}${layer(7, 1060, 1080, 820, 1000, .27, 11, '#24372f', 0, true)}<rect width="${W}" height="${r(460 * k)}" fill="url(#fg)" opacity=".35"/></svg>`;
+}
+function forest() { return fogSvg(1600, 420, 11); }
+function setFog() {
+  try { document.documentElement.style.setProperty('--fog', `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(fogSvg(1600, 1000, 29))}")`); } catch (e) { /* sin fondo */ }
 }
 
 /* ---------- Datos compartidos: sincronización ---------- */
@@ -933,7 +948,7 @@ const PAGE_SEP = '\n\f\n', MAXW = 6500;
 const partOf = i => i.parte === 'I' ? 'I' : 'P';
 const audits = () => AU.list.filter(a => !a._del).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 const incsOf = aid => AU.incs.filter(i => i.aid === aid && !i.superseded).sort((a, b) => a.pos - b.pos);
-function numbered(list) { const n = { I: 0, P: 0 }; return list.map(i => { const p = partOf(i); return { i, code: `${p}-${++n[p]}` }; }); }
+function numbered(list) { const n = { I: 0, P: 0 }; return list.map(i => { const p = partOf(i); n[p]++; return { i, code: i.code || `${p}-${n[p]}` }; }); }
 const countWords = t => (String(t).match(/\S+/g) || []).length;
 function titleFromFile(name) {
   const t = String(name).replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+\d{4}-\d{2}-\d{2}.*$/, '').replace(/\s+/g, ' ').trim();
@@ -954,16 +969,24 @@ function onAuditData() {
 }
 function redrawAudit() { if (ui.route === 'incidencias' || (ui.route === 'auditoria' && AU.run && ui.param === AU.run.aid)) scheduleRedraw(); }
 
-function vInc() {
-  const list = audits(), all = AU.incs.filter(i => !i.superseded && list.some(a => a.id === i.aid));
-  const pend = all.filter(i => !i.done).length, f = ui.auFile;
+function pdfCard() {
+  const f = ui.auFile;
   const why = !Store.sample ? (Store.mode === 'connecting' ? 'Conectando con Claude…' : 'La auditoría automática funciona al abrir TecnoTech dentro de Claude.') : !Store.writable ? 'Para auditar un PDF necesitas permiso de Colaborador o superior en esta web.' : AU.run ? 'Ya hay una auditoría en marcha en esta pestaña.' : '';
   const can = !why && !!f;
   const tiers = [['complex', 'Máxima'], ['default', 'Rápida']].map(([k, l]) => `<button type="button" class="${ui.auTier === k ? 'on' : ''}" data-act="au-tier" data-id="${k}" aria-pressed="${ui.auTier === k}">${l}</button>`).join('');
-  const up = `<section class="conv rv" style="--i:0" id="au-up"><div class="conv-h"><h2>Audita un manual en PDF</h2><span class="conv-card" aria-hidden="true"><b>PDF</b><i></i></span></div><div class="conv-in"><div class="conv-row"><label class="conv-f drop ${f ? 'has' : ''}" id="au-drop"><small>Manual del curso</small><span class="chipx">${icon('file')} ${f ? 'Cambiar' : 'Elegir PDF'} ${icon('chev-d')}</span><b>${f ? esc(f.name) : 'Suelta aquí el PDF'}</b><em>${f ? (f.size / 1048576).toFixed(1) + ' MB' : 'o pulsa para elegirlo'}</em><input type="file" id="au-file" accept="application/pdf,.pdf"></label><label class="conv-f"><small>Instrucciones de la auditoría (opcional)</small><textarea id="au-ins" rows="4" placeholder="Pega aquí las instrucciones que te han pasado. Si lo dejas vacío, reviso erratas, versiones obsoletas, código y rigor técnico.">${esc(ui.auIns)}</textarea></label></div><div class="conv-meta"><div><span class="mi">${icon('spark')}</span><span><small>Profundidad</small><span class="seg-mini">${tiers}</span></span></div><div><span class="mi">${icon('list')}</span><span><small>Qué recibes</small><b>Cada fallo con dónde está, qué buscar, qué quitar y qué poner</b></span></div></div><button class="conv-go" data-act="au-start" ${can ? '' : 'disabled'}>${AU.run ? 'Auditando…' : 'Auditar PDF'}</button>${why ? `<p class="conv-why">${esc(why)}</p>` : ''}</div></section>`;
+  return `<section class="conv" id="au-up"><div class="conv-h"><h2>Audita el manual aquí mismo</h2><span class="conv-card" aria-hidden="true"><b>PDF</b><i></i></span></div><div class="conv-in"><div class="conv-row"><label class="conv-f drop ${f ? 'has' : ''}" id="au-drop"><small>Manual del curso</small><span class="chipf"><i class="flag f-ud"></i>${f ? 'Cambiar' : 'Elegir PDF'} ${icon('chev-d')}</span><b>${f ? esc(f.name) : 'Suelta aquí el PDF'}</b><em>${f ? (f.size / 1048576).toFixed(1) + ' MB' : 'o pulsa para elegirlo'}</em><input type="file" id="au-file" accept="application/pdf,.pdf"></label><label class="conv-f"><small>Instrucciones de la auditoría (opcional)</small><textarea id="au-ins" rows="4" placeholder="Pega aquí las instrucciones que te han pasado. Si lo dejas vacío, reviso erratas, versiones obsoletas, código y rigor técnico.">${esc(ui.auIns)}</textarea></label></div><div class="inc-meta"><div><span class="mi">${icon('spark')}</span><span><small>Profundidad</small><span class="seg-mini">${tiers}</span></span></div><div><span class="mi">${icon('alert')}</span><span><small>Ojo</small><b>Sin búsquedas web: para versiones recientes, mejor la conversación</b></span></div></div><button class="conv-go" data-act="au-start" ${can ? '' : 'disabled'}>${AU.run ? 'Auditando…' : 'Auditar PDF'}</button>${why ? `<p class="conv-why">${esc(why)}</p>` : ''}</div></section>`;
+}
+function pasteCard() {
+  const p = parseAudit(ui.pzText || ''), can = Store.writable;
+  return `<section class="conv" id="au-up"><div class="conv-h"><h2>Pega la auditoría y te la enseño clarita</h2><span class="conv-card" aria-hidden="true"><b>I-1</b><i></i></span></div><div class="conv-in"><div class="inc-top"><div class="inc-half"><small>Curso auditado</small><div class="inc-row"><span class="chipf"><i class="flag f-ud"></i>Título ${icon('chev-d')}</span></div><input class="pz-title" id="pz-title" value="${esc(ui.pzTitleTouched ? ui.pzTitle : p.title)}" placeholder="Sale de la línea CURSO:" aria-label="Título del curso auditado"></div><div class="inc-half"><small>Incidencias detectadas</small><div class="inc-row"><span class="chipf"><i class="flag f-i"></i>I y P ${icon('chev-d')}</span><b class="big" id="pz-n">${p.incs.length}</b></div></div></div><textarea id="pz-text" class="pz-text" spellcheck="false" placeholder="Pega aquí la respuesta de la conversación: el bloque que empieza por CURSO:">${esc(ui.pzText || '')}</textarea><div class="inc-meta"><div><span class="mi">${icon('copy')}</span><span><small>Prompt para una conversación nueva</small><b>Pégalo junto al PDF y copia aquí la respuesta</b></span><button class="lnk" data-act="copy-prompt">Copiar ${icon('chev-r')}</button></div><div><span class="mi">${icon('list')}</span><span><small>Detectado</small><b id="pz-sum">${esc(pasteSummary(p))}</b></span></div></div><button class="conv-go" id="pz-go" data-act="paste-create" ${p.incs.length && can ? '' : 'disabled'}>Crear auditoría</button>${can ? '' : '<p class="conv-why">Para crear auditorías necesitas permiso de Colaborador o superior.</p>'}</div></section>`;
+}
+function vInc() {
+  const list = audits(), all = AU.incs.filter(i => !i.superseded && list.some(a => a.id === i.aid));
+  const pend = all.filter(i => !i.done).length, mode = ui.incMode === 'pdf' ? 'pdf' : 'pegar';
+  const seg = `<div class="seg-btns on-fog">${[['pegar', 'Pegar auditoría'], ['pdf', 'Auditar el PDF aquí']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="inc-mode" data-id="${k}">${l}</button>`).join('')}</div>`;
   const cards = list.map((a, i) => auditCard(a, i)).join('');
-  const body = up + `<div class="sec-h rv" style="--i:1"><h2>Cursos auditados</h2><small>${plural(list.length, 'curso', 'cursos')}</small></div>` + (cards ? `<div class="agrid">${cards}</div>` : `<div class="empty rv" style="--i:2"><h3>Aún no hay auditorías</h3><p>Sube el PDF de un curso: aparecerá aquí con su título y todas sus incidencias.</p></div>`);
-  return { title: 'Gestión de\nincidencias', sub: list.length ? `${plural(pend, 'incidencia por corregir', 'incidencias por corregir')} en ${plural(list.length, 'curso auditado', 'cursos auditados')}` : 'Sube el PDF de un curso y lo audito: cada fallo con su ubicación, qué quitar y qué poner.', cta: `<button class="btn mint" data-act="au-focus">${icon('upload')} Subir un PDF</button>`, body, right: incRight(all) };
+  const body = `<div class="fogzone rv" style="--i:0">${seg}${mode === 'pdf' ? pdfCard() : pasteCard()}</div><div class="sec-h rv" style="--i:1"><h2>Cursos auditados</h2><small>${plural(list.length, 'curso', 'cursos')}</small></div>` + (cards ? `<div class="agrid">${cards}</div>` : `<div class="empty rv" style="--i:2"><h3>Aún no hay auditorías</h3><p>Copia el prompt, pégalo en una conversación nueva con el PDF del curso y pega aquí la respuesta.</p></div>`);
+  return { title: 'Gestión de\nincidencias', sub: list.length ? `${plural(pend, 'incidencia por corregir', 'incidencias por corregir')} en ${plural(list.length, 'curso auditado', 'cursos auditados')}` : 'Pega la auditoría que te dé Claude y la verás cambio a cambio, con su check.', cta: `<button class="btn mint" data-act="copy-prompt">${icon('copy')} Copiar prompt</button><button class="btn line" data-act="au-focus">Pegar auditoría</button>`, body, right: incRight(all) };
 }
 function auditCard(a, i) {
   const xs = incsOf(a.id), d = xs.filter(x => x.done).length, n = xs.length, p = pctOf(d, n), st = auditState(a);
@@ -973,26 +996,31 @@ function auditCard(a, i) {
 function incRight(all) {
   const d = all.filter(i => i.done).length, n = all.length;
   const cats = CATS.map(c => [c, all.filter(i => i.categoria === c && !i.done).length]);
-  const steps = [['Sube el PDF', 'Leo el manual página a página en tu navegador y lo guardo con la auditoría.'], ['Lo audito por partes', 'Claude revisa erratas, versiones, código y rigor, fragmento a fragmento, y las incidencias aparecen según las encuentra.'], ['Marca lo corregido', 'Cada tarjeta tiene su botón. Queda guardado para todos, así sabes por dónde te quedaste.']];
+  const steps = [['Copia el prompt', 'Botón «Copiar prompt». Si te han pasado instrucciones, pégalas donde indica.'], ['Conversación nueva con el PDF', 'Pega el prompt, adjunta el PDF y espera. Si se corta, escribe «continúa».'], ['Pega aquí la respuesta', 'Copia el bloque que empieza por CURSO: y pégalo arriba. Se crea el curso auditado con todas sus incidencias.'], ['Marca cada cambio', 'Con el check de cada tarjeta. Queda guardado y al volver te lleva a donde te quedaste.']];
   return `<section class="prof incsum rv" style="--i:0"><div class="big">${ring(pctOf(d, n), 120, 9)}<em data-count="${pctOf(d, n)}" data-suf="%">${pctOf(d, n)}%</em></div><b>${d} de ${n} corregidas</b><small>en todos los cursos auditados</small><div class="cbars">${cats.map(([c, v]) => `<div><span>${c}</span><span class="meter k-${norm(c)}"><i style="--p:${pctOf(v, Math.max(1, n - d))}%"></i></span><b>${v}</b></div>`).join('')}</div><p class="tiny" style="margin-top:6px">Pendientes por categoría</p></section><section class="rsec steps rv" style="--i:1"><div class="sec-h"><h2>Cómo funciona</h2></div><ol class="tline">${steps.map(([h, t], i) => `<li class="${i === 0 ? 'on' : ''}"><b>${h}</b><small>${t}</small></li>`).join('')}</ol></section>`;
 }
-function incCard(i, code, k) {
+function incCard(i, code, k, next) {
   const who = i.doneBy ? AU.names[i.doneBy] : '';
   const mono = i.categoria === 'Código' ? 'mono' : '';
   const cambios = Array.isArray(i.cambios) ? i.cambios.filter(Boolean) : [];
-  const swap = i.quitar || i.poner ? `<div class="inc-x"><div class="inc-col"><div class="inc-lh"><small>Quitar</small><span class="cur"><i class="dt q"></i>Texto actual</span></div><p class="inc-t ${mono}">${esc(i.quitar || '—')}</p></div><div class="inc-col"><div class="inc-lh"><small>Poner</small><span class="cur"><i class="dt p"></i>Corregido</span>${i.poner ? `<button class="ib cp" data-act="inc-copy" data-id="${esc(i.id)}" data-f="poner" aria-label="Copiar el texto corregido" title="Copiar el texto corregido">${icon('copy')}</button>` : ''}</div><p class="inc-t put ${mono}">${esc(i.poner || '—')}</p></div></div>` : '';
+  const udShort = ((UD_RE.exec(i.ud || '') || [''])[0]).replace(/\s+/g, '') || (i.ud || 'Sin UD').slice(0, 10);
+  const epNum = (/^(\d+(?:\.\d+)*)/.exec(i.epigrafe || '') || [])[1] || '';
+  const epTitle = (i.epigrafe || '').replace(/^\d+(?:\.\d+)*\.?\s*/, '');
+  const swap = i.quitar || i.poner ? `<div class="inc-x"><div class="inc-col"><div class="inc-lh"><small>Quitar</small><span class="cur"><i class="dt q"></i>Texto actual</span></div><p class="inc-t ${mono}">${esc(i.quitar || '—')}</p></div><div class="inc-col"><div class="inc-lh"><small>Poner</small><span class="cur"><i class="dt p"></i>Corregido</span></div><p class="inc-t put ${mono}">${esc(i.poner || '—')}</p></div></div>` : '';
   const ch = cambios.length ? `<ul class="inc-ch">${cambios.map(c => { const [a, b] = String(c).split(/\s*(?:→|->)\s*/); return `<li><del>${esc(a)}</del>${b !== undefined ? `${icon('arrow')}<ins>${esc(b)}</ins>` : ''}</li>`; }).join('')}</ul>` : '';
   const when = i.doneAt ? fShort(new Date(i.doneAt)) : '';
-  return `<article class="inc li ${i.done ? 'done' : ''}" style="--i:${Math.min(k, 8)}" id="row-${esc(i.id)}"><header class="inc-band"><div class="inc-bt"><b class="inc-code">${code}</b><p class="inc-loc">${esc([i.epigrafe, i.zona].filter(Boolean).join(' › ') || i.ud || 'Sin ubicación')}</p></div><span class="inc-card" aria-hidden="true"><em>${code}</em><i></i></span></header><div class="inc-in"><p class="inc-prob">${esc(i.problema)}</p>${swap}${ch}<div class="inc-meta"><div><span class="mi">${icon('search')}</span><span><small>Buscar con Ctrl+F</small><b class="${mono}">${esc(i.buscar || '—')}</b></span>${i.buscar ? `<button class="ib" data-act="inc-copy" data-id="${esc(i.id)}" data-f="buscar" aria-label="Copiar el texto para buscar" title="Copiar">${icon('copy')}</button>` : ''}</div><div><span class="mi">${icon('tag')}</span><span><small>Categoría</small><b>${esc(i.categoria || '—')}</b></span><span class="end">${partOf(i) === 'I' ? 'Lo piden las instrucciones' : 'Propuesta propia'}</span></div></div>${i.nota ? `<p class="inc-note">${icon('alert')}<span>${esc(i.nota)}</span></p>` : ''}<button class="inc-go" data-act="inc-toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.done}">${i.done ? `${icon('tick')} Corregida${who ? ' por ' + esc(who) : ''}${when ? ' · ' + esc(when) : ''}` : 'Marcar como corregida'}</button></div></article>`;
+  const copyBtn = i.poner ? `<button class="lnk" data-act="inc-copy" data-id="${esc(i.id)}" data-f="poner">Copiar «Poner» ${icon('chev-r')}</button>` : '';
+  return `<article class="inc li ${i.done ? 'done' : ''} ${next ? 'next' : ''}" style="--i:${Math.min(k, 8)}" id="row-${esc(i.id)}"><header class="inc-band"><button class="inc-ck" data-act="inc-toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${i.done ? 'Desmarcar' : 'Marcar'} ${code} como corregida" title="${i.done ? 'Corregida' : 'Marcar como corregida'}">${icon('tick')}</button><p class="inc-ttl">${esc(i.problema || (i.epigrafe ? 'Cambio en ' + i.epigrafe : 'Incidencia'))}</p>${next ? '<span class="inc-next">Sigue aquí</span>' : ''}<span class="inc-card" aria-hidden="true"><em>${code}</em><i></i></span></header><div class="inc-in"><div class="inc-top"><div class="inc-half"><small>Ubicación</small><div class="inc-row"><span class="chipf"><i class="flag f-ud"></i>${esc(udShort)} ${icon('chev-d')}</span><b class="big">${esc(epNum || '—')}</b></div><p class="inc-sub">${esc(epTitle || i.ud || 'Sin epígrafe')}</p></div><div class="inc-half"><small>Categoría</small><div class="inc-row"><span class="chipf"><i class="flag k-${norm(i.categoria)}"></i>${esc(i.categoria || '—')} ${icon('chev-d')}</span><b class="big">${code}</b></div><p class="inc-sub">${partOf(i) === 'I' ? 'Lo piden las instrucciones' : 'Propuesta propia'}</p></div></div>${swap}${ch}<div class="inc-meta"><div><span class="mi">${icon('search')}</span><span><small>Buscar con Ctrl+F</small><b class="${mono}">${esc(i.buscar || '—')}</b></span>${i.buscar ? `<button class="ib" data-act="inc-copy" data-id="${esc(i.id)}" data-f="buscar" aria-label="Copiar el texto para buscar" title="Copiar">${icon('copy')}</button>` : ''}</div><div><span class="mi">${icon('file')}</span><span><small>Zona del epígrafe</small><b>${esc(i.zona || '—')}</b></span>${copyBtn}</div></div>${i.nota ? `<p class="inc-note">${icon('alert')}<span>${esc(i.nota)}</span></p>` : ''}<button class="inc-go" data-act="inc-toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.done}">${i.done ? `${icon('tick')} Corregida${who ? ' por ' + esc(who) : ''}${when ? ' · ' + esc(when) : ''}` : 'Marcar como corregida'}</button></div></article>`;
 }
 function vAudit() {
   const a = AU.list.find(x => x.id === ui.param && !x._del);
   if (!a) return { title: AU.ready ? 'Auditoría\nno encontrada' : 'Cargando…', sub: '', body: `<div class="empty rv"><h3>${AU.ready ? 'No encuentro esta auditoría' : 'Cargando la auditoría…'}</h3><p><a class="link" href="#incidencias">Volver a incidencias</a></p></div>`, right: '' };
   const all = numbered(incsOf(a.id)), d = all.filter(x => x.i.done).length, n = all.length, q = norm(ui.aq);
   const shown = all.filter(({ i }) => (ui.af === 'all' || (ui.af === 'done') === !!i.done) && (!ui.acat || i.categoria === ui.acat) && (!q || norm([i.ud, i.epigrafe, i.zona, i.problema, i.buscar, i.quitar, i.poner, ...(i.cambios || [])].join(' ')).includes(q)));
-  const tools = n ? `<div class="filters rv" style="--i:1"><div class="seg-btns">${[['pend', 'Pendientes', n - d], ['done', 'Corregidas', d], ['all', 'Todas', n]].map(([k, l, c]) => `<button class="${ui.af === k ? 'on' : ''}" data-act="af" data-id="${k}">${l}<span>${c}</span></button>`).join('')}</div><select class="fsel" id="acat" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option>${CATS.map(c => `<option ${ui.acat === c ? 'selected' : ''}>${c}</option>`).join('')}</select><input class="search-in" id="aq" type="search" placeholder="Buscar en las incidencias" value="${esc(ui.aq)}" aria-label="Buscar en las incidencias"><button class="btn mint" data-act="au-where">${icon('arrow')} Seguir por donde lo dejé</button></div>` : '';
-  const intro = n ? `<p class="aintro rv" style="--i:2">Primero van los cambios que piden las instrucciones (I-). Después, separados, los que propongo (P-). Cada cambio indica la unidad, el epígrafe, la zona y un texto corto para buscar con Ctrl+F.${a.ins ? '' : ' Sin instrucciones propias, la primera parte sigue la revisión estándar: erratas, versiones, código y rigor.'}</p>` : '';
+  const tools = n ? `<div class="filters rv" style="--i:1"><div class="seg-btns">${[['pend', 'Pendientes', n - d], ['done', 'Corregidas', d], ['all', 'Todas', n]].map(([k, l, c]) => `<button class="${ui.af === k ? 'on' : ''}" data-act="af" data-id="${k}">${l}<span>${c}</span></button>`).join('')}</div><select class="fsel" id="acat" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option>${CATS.map(c => `<option ${ui.acat === c ? 'selected' : ''}>${c}</option>`).join('')}</select><input class="search-in" id="aq" type="search" placeholder="Buscar en las incidencias" value="${esc(ui.aq)}" aria-label="Buscar en las incidencias"><button class="btn mint" data-act="au-where">${icon('arrow')} Seguir por donde lo dejé</button><button class="btn" data-act="au-add" data-id="${esc(a.id)}">${icon('plus')} Añadir incidencias</button></div>` : '';
+  const intro = n ? `<p class="aintro rv" style="--i:2">Primero van los cambios que piden las instrucciones (I-). Después, separados, los que propongo (P-). Cada cambio indica la unidad, el epígrafe, la zona y un texto corto para buscar con Ctrl+F.${a.ins || a.source === 'pegada' ? '' : ' Sin instrucciones propias, la primera parte sigue la revisión estándar: erratas, versiones, código y rigor.'}</p>` : '';
   const udIdx = new Map();
+  const nextId = d && d < n ? (shown.find(x => !x.i.done) || {}).i?.id : null;
   let parts = '';
   for (const P of ['I', 'P']) {
     const xs = shown.filter(x => partOf(x.i) === P);
@@ -1000,15 +1028,17 @@ function vAudit() {
     let last = null, k = 0, html = '';
     for (const x of xs) {
       if (x.i.ud !== last) { last = x.i.ud; const key = P + '|' + (last || ''); if (!udIdx.has(key)) udIdx.set(key, udIdx.size); html += `<h3 class="ud-h" id="ud-${udIdx.get(key)}" data-k="${esc(key)}">${esc(last || 'Sin unidad')}</h3>`; }
-      html += incCard(x.i, x.code, k++);
+      html += incCard(x.i, x.code, k++, x.i.id === nextId);
     }
-    parts += `<section class="part"><h2 class="part-h">${PART_T[P]}</h2>${html}</section>`;
+    parts += `<section class="part"><h2 class="part-h">${PART_T[P]}</h2><div class="fogzone">${html}</div></section>`;
   }
   const none = n && !shown.length ? `<div class="empty rv"><h3>${ui.af === 'pend' && !q && !ui.acat ? 'Todo corregido' : 'Sin resultados'}</h3><p>${ui.af === 'pend' && !q && !ui.acat ? 'No queda ninguna incidencia por corregir en este curso.' : 'Ninguna incidencia coincide con el filtro.'}</p></div>` : '';
-  const waiting = !n && a.status !== 'lista' ? `<div class="empty rv"><h3>Aún no hay incidencias</h3><p>Aparecerán aquí según las vaya encontrando.</p></div>` : !n ? `<div class="empty rv"><h3>Sin incidencias</h3><p>No he encontrado nada que corregir en este manual.</p></div>` : '';
+  const waiting = !n && a.status !== 'lista' && a.source !== 'pegada' ? `<div class="empty rv"><h3>Aún no hay incidencias</h3><p>Aparecerán aquí según las vaya encontrando.</p></div>` : !n ? `<div class="empty rv"><h3>Sin incidencias</h3><p>No he encontrado nada que corregir en este manual.</p></div>` : '';
   const obs = a.obs && (a.obs.resumen || (a.obs.urgentes || []).length) ? `<section class="obs rv"><h2>Observaciones generales</h2>${String(a.obs.resumen || '').split(/\n+/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}${(a.obs.urgentes || []).length ? `<h3>Cambios más urgentes</h3><ol>${a.obs.urgentes.map(u => `<li>${esc(u)}</li>`).join('')}</ol>` : ''}</section>` : '';
   const sub = [a.file, a.pages ? plural(a.pages, 'página', 'páginas') : '', `auditado el ${fDate(new Date(a.createdAt || Date.now()))}`, plural(n, 'incidencia', 'incidencias')].filter(Boolean).join(' · ');
-  return { title: a.title, long: a.title.length > 26, sub, body: runPanel(a) + tools + intro + parts + none + waiting + obs, right: auditRight(a, all) };
+  const more = a.more ? `<section class="runp warn rv" style="--i:0"><div class="runp-t"><b>Falta la continuación de esta auditoría</b><small>La respuesta de Claude se cortó. Escríbele «continúa» en la conversación y pega aquí el bloque nuevo.</small></div><button class="btn mint" data-act="au-add" data-id="${esc(a.id)}">${icon('plus')} Añadir incidencias</button></section>` : '';
+  const prog = n ? `<div class="aprog rv" style="--i:1"><span class="meter"><i style="--p:${pctOf(d, n)}%"></i></span><b>${d} de ${n} corregidas</b></div>` : '';
+  return { title: a.title, long: a.title.length > 26, sub, body: runPanel(a) + more + prog + tools + intro + parts + none + waiting + obs, right: auditRight(a, all) };
 }
 function runPanel(a) {
   const r = AU.run && AU.run.aid === a.id ? AU.run : null;
@@ -1277,6 +1307,211 @@ function auditText(a) {
   return out.join('\n');
 }
 
+/* ---------- Auditoría pegada desde una conversación de Claude ---------- */
+const AUDIT_PROMPT = `Actúa como Editor Técnico Senior, Auditor de Contenidos y Corrector de Estilo especializado en tecnología y material didáctico. Te adjunto el manual de un curso de un máster online en español. Audítalo entero, de principio a fin, y dame todos los fallos con el formato exacto que te indico al final, porque voy a pegar tu respuesta en una herramienta que la lee automáticamente.
+
+INSTRUCCIONES QUE ME HAN PASADO
+[Pega aquí las instrucciones de la revisión. Si no tienes, borra este bloque y usa solo la revisión estándar.]
+
+REVISIÓN ESTÁNDAR
+1. Erratas y calidad textual: faltas de ortografía, errores gramaticales, tipográficos o de puntuación; oraciones ambiguas, incoherencias de estilo o problemas de redacción.
+2. Obsolescencia de contenidos y versiones: versiones de software, librerías, frameworks, estándares o normas; términos, conceptos o metodologías desfasados respecto al estado del arte actual. Comprueba con búsquedas web cuál es la versión estable vigente de cada cosa que cites y propón la actualización.
+3. Verificación de código y comandos: sintaxis de bloques de código, comandos de terminal y scripts; funciones, parámetros, librerías o flags deprecados o eliminados. Reescribe el código corregido con las buenas prácticas actuales.
+4. Fiabilidad y rigor técnico: veracidad de datos, explicaciones conceptuales, definiciones y afirmaciones técnicas; señala alucinaciones, imprecisiones o afirmaciones engañosas.
+
+CÓMO TENGO QUE RECIBIR CADA CAMBIO
+- Aplico los cambios en una plataforma donde el curso es un árbol de unidades (UD o UDI) y epígrafes, no un documento paginado. Ubica cada cambio por la unidad (número, título y código UDI si aparece), el epígrafe (número y título) y la zona dentro del epígrafe (primer párrafo, bloque de código, tabla, viñeta «…», pie de figura…). No uses números de página.
+- BUSCAR: un texto corto, de 4 a 10 palabras, copiado literalmente del manual, para encontrarlo con Ctrl+F.
+- QUITAR: el párrafo completo tal como está en el manual. PONER: el párrafo completo que lo sustituye, ya corregido y listo para pegar. Cada cambio lleva sus textos completos: nunca «igual que el anterior» ni referencias a otros cambios.
+- En la plataforma no puedo borrar contenido: si algo desfasado debería desaparecer, reescríbelo en pasado («Hasta la versión X…», «En versiones antiguas…») en lugar de eliminarlo.
+- Para erratas sueltas dentro de un párrafo usa CAMBIOS, con líneas «- texto mal → texto bien», en lugar de QUITAR y PONER.
+- Divide la auditoría en dos partes: primero los cambios que piden las instrucciones (I-1, I-2…) y después los que propones tú por tu cuenta (P-1, P-2…). Si no hay instrucciones, la revisión estándar cuenta como instrucciones y la parte P es para mejoras opcionales. Dentro de cada parte, ordena por unidad empezando por la UD1.
+- CATEGORÍA: Errata, Obsolescencia, Código o Rigor.
+- Ignora los saltos de línea, guiones de corte de palabra y cabeceras repetidas que vengan de la conversión a PDF.
+
+FORMATO DE RESPUESTA (obligatorio)
+Responde con todo dentro de un único bloque de código, sin texto fuera de él, con esta estructura exacta:
+
+CURSO: título del curso tal como aparece en el manual
+ARCHIVO: nombre del PDF
+
+== PRIMERA PARTE · Cambios que piden las instrucciones ==
+
+## UD1 Título de la unidad (código UDI si aparece)
+
+### I-1 · 1.1. Título del epígrafe › zona dentro del epígrafe
+CATEGORÍA: Obsolescencia
+PROBLEMA: una o dos frases que expliquen el fallo.
+BUSCAR: texto literal corto
+QUITAR:
+párrafo completo actual
+PONER:
+párrafo completo corregido
+NOTA: aviso opcional (si depende de otro cambio, si hay que comprobar algo…)
+
+### I-2 · 1.2. Título del epígrafe › segundo párrafo
+CATEGORÍA: Errata
+PROBLEMA: …
+BUSCAR: …
+CAMBIOS:
+- texto mal → texto bien
+
+== SEGUNDA PARTE · Cambios propios ==
+
+## UD1 …
+
+### P-1 · …
+
+== OBSERVACIONES GENERALES ==
+Resumen ejecutivo del estado de actualización del documento, en dos o tres párrafos.
+URGENTES:
+1. Cambio más urgente
+2. …
+
+Si la auditoría no cabe en una respuesta, corta al terminar un cambio completo, escribe como última línea del bloque === CONTINÚA EN EL SIGUIENTE MENSAJE === y cierra el bloque. Cuando te escriba «continúa», sigue en un bloque nuevo con la misma estructura, repitiendo la línea de la parte y de la unidad en la que estabas, y con la numeración donde la dejaste. Las OBSERVACIONES GENERALES van solo al final del todo.`;
+
+const UD_RE = /^(UDI?\s*\d+|Unidad(?:\s+did[aá]ctica)?\s*\d+|Tema\s*\d+|M[oó]dulo\s*\d+)\b/i;
+const LABEL_RE = /^(categor[ií]a|problema|buscar|quitar|poner|cambios|nota|zona|ep[ií]grafe|unidad)\s*:\s*(.*)$/i;
+const LABEL_KEY = { 'categoría': 'categoria', 'categoria': 'categoria', problema: 'problema', buscar: 'buscar', quitar: 'quitar', poner: 'poner', cambios: 'cambios', nota: 'nota', zona: 'zona', 'epígrafe': 'epigrafe', epigrafe: 'epigrafe', unidad: 'ud' };
+function guessCat(i) {
+  const s = norm([i.problema, i.nota].join(' '));
+  if (/version|obsolet|desfas|deprecad|retirad|ya no existe|actualiz|vigente|eol|fin de soporte/.test(s)) return 'Obsolescencia';
+  if (/codigo|comando|sintaxis|flag|funcion|compila|script/.test(s) || /[;{}]|\(\)|=\s*\w/.test(i.quitar || '')) return 'Código';
+  if (i.cambios.length || /tilde|errata|ortograf|puntuaci|falta/.test(s)) return 'Errata';
+  return 'Rigor';
+}
+function parseAudit(text) {
+  const out = { title: '', file: '', incs: [], obs: { resumen: '', urgentes: [] }, more: false };
+  const src = String(text || '').replace(/\r/g, '');
+  const jl = src.split('\n').map(l => l.trim()).filter(l => /^\{.*"t"\s*:\s*"(inc|fin)"/.test(l));
+  if (jl.length) {
+    jl.forEach(l => { const o = parseLine(l); if (!o) return; if (o.t === 'fin') { if (o.titulo) out.title = String(o.titulo); return; } out.incs.push({ parte: String(o.parte).toUpperCase() === 'I' ? 'I' : 'P', code: '', ud: String(o.ud || ''), epigrafe: String(o.epigrafe || ''), zona: String(o.zona || ''), categoria: String(o.categoria || ''), problema: String(o.problema || ''), buscar: String(o.buscar || ''), quitar: String(o.quitar || ''), poner: String(o.poner || ''), cambios: Array.isArray(o.cambios) ? o.cambios.map(String) : [], nota: String(o.nota || '') }); });
+    out.incs.forEach(i => { if (!CATS.includes(i.categoria)) i.categoria = CATS.find(c => norm(c) === norm(i.categoria)) || guessCat(i); });
+    return out;
+  }
+  let part = 'I', ud = '', cur = null, field = null, quoteMode = false, sec = 'body', extra = [], sub = 0;
+  const strip = s => s.replace(/\*\*/g, '').replace(/^\s*#{1,6}\s*/, '').replace(/^\s*[-•*]\s+(?=\S+\s*:)/, '').trim();
+  const unq = s => s.trim().replace(/^[`«"“']+|[`»"”']+$/g, '').trim();
+  const add = (k, v) => { cur[k] = cur[k] ? cur[k] + '\n' + v : v; };
+  const close = () => {
+    if (!cur) return;
+    for (const k of ['problema', 'quitar', 'poner', 'nota', 'buscar', 'zona', 'epigrafe']) cur[k] = String(cur[k] || '').replace(/\n{3,}/g, '\n\n').trim();
+    if (extra.length) { const e = extra.join('\n').trim(); if (!cur.problema) cur.problema = e; else cur.nota = [cur.nota, e].filter(Boolean).join('\n'); }
+    const cat = CATS.find(c => norm(c) === norm(cur.categoria));
+    cur.categoria = cat || guessCat(cur);
+    if (cur.problema || cur.poner || cur.quitar || cur.cambios.length || cur.nota || cur.buscar) out.incs.push(cur);
+    cur = null; field = null; extra = []; quoteMode = false;
+  };
+  const open = (p, code, rest) => {
+    close();
+    const segs = rest.split(/\s*[›»]\s*/).map(s => s.replace(/[*`]+$/g, '').replace(/^[*`]+/, '').trim()).filter(Boolean);
+    let u = ud;
+    const tok = x => ((UD_RE.exec(x) || [''])[0]).replace(/\s+/g, '').toLowerCase();
+    if (segs.length > 1 && UD_RE.test(segs[0])) { const s0 = segs.shift(); u = ud && tok(ud) === tok(s0) ? (s0.length > ud.length ? s0 : ud) : s0; ud = u; }
+    cur = { parte: p, code, ud: u, epigrafe: segs[0] || '', zona: segs.slice(1).join(' › '), categoria: '', problema: '', buscar: '', quitar: '', poner: '', cambios: [], nota: '' };
+    sub = 0;
+  };
+  let inFence = false;
+  for (const raw of src.split('\n')) {
+    const fence = /^\s*```/.test(raw);
+    if (fence) { inFence = !inFence; if (cur && field && /^(quitar|poner|nota)$/.test(field) && !/^\s*```\s*\w*\s*$/.test(raw)) add(field, raw); continue; }
+    const quoted = /^\s*>/.test(raw);
+    const body = quoted ? raw.replace(/^\s*>\s?/, '') : raw;
+    const plain = strip(body);
+    if (/CONTIN[ÚU]A EN EL SIGUIENTE/i.test(plain)) { out.more = true; continue; }
+    if (!quoted) {
+      const pl = plain.replace(/^=+\s*|\s*=+$/g, '').trim();
+      let m;
+      if (!cur && (m = /^curso\s*:\s*(.+)$/i.exec(pl))) { out.title = m[1].trim(); continue; }
+      if (!cur && (m = /^archivo\s*:\s*(.+)$/i.exec(pl))) { out.file = m[1].trim(); continue; }
+      if (/^(-{3,}|_{3,}|\*{3,})$/.test(pl)) { if (cur && field !== 'quitar' && field !== 'poner') field = null; continue; }
+      if (/^(primera parte|parte i\b)/i.test(pl)) { close(); part = 'I'; sec = 'body'; continue; }
+      if (/^(segunda parte|parte p\b|parte ii\b)/i.test(pl)) { close(); part = 'P'; sec = 'body'; continue; }
+      if (/^observaciones generales/i.test(pl)) { close(); sec = 'obs'; continue; }
+      if (sec === 'obs') {
+        if (/^urgentes\s*:?\s*$/i.test(pl) || /^cambios (estructurales )?m[aá]s urgentes/i.test(pl)) { field = 'urg'; continue; }
+        const nm = /^\s*(?:\d+[.)]|[-•*])\s+(.+)$/.exec(body);
+        if (nm && (field === 'urg' || /^\s*\d+[.)]/.test(body))) out.obs.urgentes.push(strip(nm[1]));
+        else if (pl) out.obs.resumen += (out.obs.resumen ? '\n' : '') + body.replace(/\*\*/g, '').trim();
+        continue;
+      }
+      if ((m = /^([IP])\s*-\s*(\d+[a-z]?)\b\s*(?:[·:.\-–—|]\s*)?(.*)$/.exec(pl)) && (pl.length < 260)) { open(m[1].toUpperCase(), `${m[1].toUpperCase()}-${m[2]}`, m[3].replace(/\*+$/, '')); part = cur.parte; continue; }
+      const isHead = /^\s*#/.test(body) || /^\s*\*\*/.test(body);
+      if (UD_RE.test(pl) && (isHead || (!field && pl.length < 160)) && !LABEL_RE.test(pl)) { close(); ud = pl.replace(/[*`]+/g, '').trim(); continue; }
+      if (!cur && !out.title && /:\s*cambios para el manual\s*$/i.test(pl)) { out.title = pl.replace(/:\s*cambios para el manual\s*$/i, '').trim(); continue; }
+      if (!cur && !out.title && /^#\s/.test(body.trim()) && !/parte/i.test(pl)) { out.title = pl.replace(/:\s*cambios para el manual\s*$/i, '').trim(); continue; }
+      if (cur && (m = LABEL_RE.exec(plain))) {
+        const k = LABEL_KEY[norm(m[1])] || LABEL_KEY[m[1].toLowerCase()] || norm(m[1]);
+        const v = m[2].trim();
+        if (k === 'buscar' && cur.buscar && (cur.quitar || cur.poner || cur.cambios.length)) {
+          const prev = cur; close(); sub++;
+          cur = { ...prev, code: prev.code.replace(/[a-z]$/, '') + String.fromCharCode(97 + sub), problema: prev.problema, buscar: '', quitar: '', poner: '', cambios: [], nota: '' };
+        }
+        field = k; quoteMode = false;
+        if (k === 'cambios') { if (v && /→|->/.test(v)) cur.cambios.push(unq(v)); continue; }
+        if (k === 'buscar') {
+          const bm = /^`([^`]+)`\s*[.,;:]?\s*(.*)$/.exec(v);
+          if (bm && bm[2]) { cur.buscar = bm[1].trim(); add('nota', bm[2].replace(/\*\*/g, '')); field = /\bpon(er)?\s*:\s*$/i.test(bm[2].replace(/\*\*/g, '')) ? 'poner' : /\bquita(r)?\s*:\s*$/i.test(bm[2].replace(/\*\*/g, '')) ? 'quitar' : 'nota'; }
+          else cur.buscar = unq(v);
+          continue;
+        }
+        if (v) { if (k === 'categoria' || k === 'zona' || k === 'epigrafe' || k === 'ud') cur[k] = v.replace(/[`*]/g, '').trim(); else add(k, k === 'quitar' || k === 'poner' ? unq(v) : v); }
+        continue;
+      }
+    }
+    if (!cur) continue;
+    const bl = /^\s*[-•*]\s+(.+)$/.exec(body);
+    if (bl && /\s(→|->)\s/.test(bl[1]) && (field === 'cambios' || field === null || field === 'buscar')) { cur.cambios.push(bl[1].replace(/`/g, '').trim()); continue; }
+    if ((field === 'quitar' || field === 'poner') && !quoted && quoteMode && plain && !inFence) { field = 'nota'; add('nota', body.trim()); continue; }
+    if (field === 'quitar' || field === 'poner' || field === 'nota' || field === 'problema') {
+      if (quoted) quoteMode = true;
+      if (!body.trim() && !cur[field]) continue;
+      add(field, quoted ? body : body.replace(/\s+$/, ''));
+      continue;
+    }
+    if (field === 'cambios' && bl) { cur.cambios.push(bl[1].replace(/`/g, '').trim()); continue; }
+    if (plain) extra.push(body.trim().replace(/^[-•*]\s+/, ''));
+  }
+  close();
+  return out;
+}
+const incKey = i => [i.code, norm(i.buscar), norm(String(i.quitar || '').slice(0, 80)), norm(String(i.problema || '').slice(0, 60))].join('|');
+function saveParsed(a, parsed) {
+  const have = new Set(incsOf(a.id).map(incKey));
+  const base = AU.incs.filter(i => i.aid === a.id).reduce((m, i) => Math.max(m, i.pos || 0), 0);
+  let added = 0, dup = 0;
+  parsed.incs.forEach((o, n) => {
+    if (have.has(incKey(o))) { dup++; return; }
+    const i = { id: uid('i'), aid: a.id, chunk: -1, pos: base + 1 + n, code: o.code || '', parte: o.parte === 'I' ? 'I' : 'P', ud: o.ud, epigrafe: o.epigrafe, zona: o.zona, categoria: o.categoria, problema: o.problema, buscar: o.buscar, quitar: o.quitar, poner: o.poner, cambios: o.cambios.slice(0, 60), nota: o.nota, done: false, doneAt: null, doneBy: '', at: Date.now() };
+    AU.incs.push(i); Store.put('incidencias/' + i.id, i); added++;
+  });
+  if (parsed.obs.resumen || parsed.obs.urgentes.length) { const obs = { resumen: parsed.obs.resumen.slice(0, 8000), urgentes: parsed.obs.urgentes.slice(0, 15) }; a.obs = obs; Store.patch('auditorias/' + a.id, { obs, updatedAt: Date.now() }); }
+  return { added, dup };
+}
+function pasteSummary(p) {
+  const nI = p.incs.filter(i => i.parte === 'I').length, nP = p.incs.length - nI, uds = new Set(p.incs.map(i => i.ud).filter(Boolean)).size;
+  return p.incs.length ? `${nI} de la primera parte · ${nP} propias · ${plural(uds, 'unidad', 'unidades')}${p.more ? ' · falta la continuación' : ''}` : 'Todavía no reconozco ninguna incidencia';
+}
+function updPastePreview() {
+  const ta = $('#pz-text'); if (!ta) return;
+  const p = parseAudit(ta.value);
+  ui.pzText = ta.value;
+  const n = $('#pz-n'), s = $('#pz-sum'), t = $('#pz-title'), go = $('#pz-go');
+  if (n) n.textContent = p.incs.length;
+  if (s) s.textContent = pasteSummary(p);
+  if (t && !ui.pzTitleTouched) t.value = p.title || '';
+  if (go) go.disabled = !p.incs.length || !Store.writable;
+}
+function pasteForm(a) {
+  modal(`${xBtn}<h2>Añadir incidencias</h2><p class="lead">Pega la continuación de la auditoría (o una auditoría nueva del mismo curso). Las incidencias que ya estén no se repiten.</p><div class="form"><label class="field">Texto de la auditoría<textarea id="pa-text" style="min-height:260px" placeholder="### I-12 · 3.2. … › primer párrafo&#10;CATEGORÍA: …"></textarea></label><p class="tiny" id="pa-sum">Todavía no reconozco ninguna incidencia</p><div class="md-acts"><button type="button" class="btn ghost left" data-act="copy-prompt">${icon('copy')} Copiar prompt</button><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri" data-act="paste-append" data-id="${esc(a.id)}" id="pa-go" disabled>Añadir</button></div></div>`, true);
+}
+function autoWhere() {
+  const el = $('.inc.next');
+  if (!el || !$('.inc.done')) return;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1700);
+}
+
 Object.assign(ACTS, {
   bin: () => binForm(),
   restore: (t, id) => {
@@ -1290,13 +1525,36 @@ Object.assign(ACTS, {
   },
   'au-tier': (t, id) => { ui.auTier = id === 'default' ? 'default' : 'complex'; draw(false); },
   'au-start': () => startAudit(),
-  'au-focus': () => { const u = $('#au-up'); u?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => $('#au-file')?.click(), reduce ? 0 : 350); },
+  'au-focus': () => { if (ui.incMode === 'pdf') { ui.incMode = 'pegar'; draw(false); } const u = $('#au-up'); u?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => $('#pz-text')?.focus({ preventScroll: true }), reduce ? 0 : 400); },
+  'inc-mode': (t, id) => { ui.incMode = id === 'pdf' ? 'pdf' : 'pegar'; draw(false); },
+  'copy-prompt': () => copyText(AUDIT_PROMPT, 'Prompt copiado: pégalo en una conversación nueva junto al PDF'),
+  'paste-create': () => {
+    if (!Store.writable) { toast('Necesitas permiso de Colaborador para crear auditorías'); return; }
+    const p = parseAudit($('#pz-text')?.value || '');
+    if (!p.incs.length) { toast('No reconozco ninguna incidencia en el texto'); return; }
+    const title = (($('#pz-title')?.value || '').trim() || p.title || 'Curso sin título').slice(0, 160), now = Date.now();
+    const a = { id: uid('a'), title, file: p.file || '', source: 'pegada', status: 'lista', chunks: 0, chunkDone: 0, createdAt: now, updatedAt: now, by: Store.me, more: !!p.more, obs: null };
+    AU.list.push(a); Store.put('auditorias/' + a.id, a);
+    const r = saveParsed(a, p);
+    ui.pzText = ''; ui.pzTitle = ''; ui.pzTitleTouched = false; ui.af = 'all'; ui.acat = ''; ui.aq = '';
+    go('auditoria-' + a.id);
+    toast(`Auditoría creada con ${plural(r.added, 'incidencia', 'incidencias')}${p.more ? '. Falta pegar la continuación' : ''}`);
+  },
+  'au-add': (t, id) => { const a = AU.list.find(x => x.id === id); if (a) pasteForm(a); },
+  'paste-append': (t, id) => {
+    const a = AU.list.find(x => x.id === id), p = parseAudit($('#pa-text')?.value || '');
+    if (!a || !p.incs.length) { toast('No reconozco ninguna incidencia en el texto'); return; }
+    const r = saveParsed(a, p);
+    a.more = !!p.more; Store.patch('auditorias/' + a.id, { more: a.more, updatedAt: Date.now() });
+    closeModal(); draw(false);
+    toast(`${plural(r.added, 'incidencia añadida', 'incidencias añadidas')}${r.dup ? ` · ${r.dup} ya estaban` : ''}`);
+  },
   'au-stop': () => auCtl && auCtl.abort(),
   'au-continue': () => { const a = AU.list.find(x => x.id === ui.param); if (a) runAudit(a, {}); },
   af: (t, id) => { ui.af = id; draw(false); replay('.inc.li'); },
   'au-where': () => {
-    if (ui.af === 'done') { ui.af = 'pend'; draw(false); }
-    const el = $('.inc:not(.done)');
+    if (ui.af === 'done') { ui.af = 'all'; draw(false); }
+    const el = $('.inc.next') || $('.inc:not(.done)');
     if (!el) { toast('No queda nada por corregir'); return; }
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1700);
@@ -1314,8 +1572,9 @@ Object.assign(ACTS, {
     Store.patch('incidencias/' + id, { done: i.done, doneAt: i.doneAt, doneBy: i.doneBy });
     const card = t.closest('.inc');
     card.classList.toggle('done', i.done);
-    t.setAttribute('aria-pressed', String(i.done));
-    t.innerHTML = i.done ? `${icon('tick')} Corregida · ${esc(fShort(new Date()))}` : 'Marcar como corregida';
+    card.querySelectorAll('[data-act="inc-toggle"]').forEach(b => b.setAttribute('aria-pressed', String(i.done)));
+    const go = card.querySelector('.inc-go');
+    if (go) go.innerHTML = i.done ? `${icon('tick')} Corregida · ${esc(fShort(new Date()))}` : 'Marcar como corregida';
     badges();
     if (ui.af === 'pend' && i.done) { setTimeout(() => card.classList.add('gone'), 350); later(850); } else later(900);
   },
@@ -1331,6 +1590,9 @@ Object.assign(ACTS, {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'au-ins') ui.auIns = t.value;
+  else if (t.id === 'pz-text') updPastePreview();
+  else if (t.id === 'pz-title') { ui.pzTitle = t.value; ui.pzTitleTouched = true; }
+  else if (t.id === 'pa-text') { const p = parseAudit(t.value), s2 = $('#pa-sum'), g = $('#pa-go'); if (s2) s2.textContent = pasteSummary(p); if (g) g.disabled = !p.incs.length; }
   else if (t.id === 'aq') { ui.aq = t.value; draw(false); }
 });
 document.addEventListener('change', e => {
@@ -1447,6 +1709,7 @@ addEventListener('hashchange', route);
 
 /* ---------- Arranque ---------- */
 $('#forest').innerHTML = forest();
+setFog();
 $('#yr').textContent = new Date().getFullYear();
 addEventListener('pagehide', flushSave);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { navPlaced = false; setNav(); placeTab(); });
