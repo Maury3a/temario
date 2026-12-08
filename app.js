@@ -19,7 +19,7 @@ const stored = (() => { const raw = Store.loadLocal(); return raw ? migrate(raw)
 const seed = window.TEMARIO_SEED ? migrate(JSON.parse(JSON.stringify(window.TEMARIO_SEED))) : null;
 let S = stored && !(stored.demo && seed) ? stored : (seed || stored || demoState());
 const fresh = S !== stored;
-const ui = { route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
+const ui = { mvOpen: new Set(), route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
 
 const getC = id => S.courses.find(c => c.id === id);
 const getM = id => S.masters.find(m => m.id === id);
@@ -165,7 +165,7 @@ function vPanel() {
   const vcard = `<div class="vcard rv" style="--i:3"><small>Vídeos</small><h3>${pend ? `${pend} por<br>insertar` : 'Todo<br>insertado'}</h3><p>${plural(vt.v, 'vídeo de la videoteca', 'vídeos de la videoteca')} y ${plural(vt.ai, 'dado', 'dados')} por la IA.</p><button class="btn" data-go="videos">Ver vídeos</button>${VART}</div>`;
 
   const body = `${demoBar()}<div class="row2"><section class="card perf rv" style="--i:0"><div class="bars">${barsH}</div><div class="foot"><div><b>Progreso por curso</b><small>${plural(nDone, 'curso completado', 'cursos completados')}</small></div><span class="end">${icon('orbit', 'orbit')}</span></div></section><section class="card rv" style="--i:1"><div class="act"><div class="cols">${cols}</div>${legend}</div>${foot}</section></div><div class="sec-h rv" style="--i:2"><h2>Tus cursos</h2><small>${plural(S.courses.length, 'curso', 'cursos')}</small><span class="end"><a class="link" href="#masteres">Ver todos</a></span></div><div class="row2 b"><div class="list rv" style="--i:2">${list}</div>${vcard}</div>`;
-  return { title: 'Sigamos con\ntus cursos', sub: `${plural(S.courses.filter(c => c.status !== 'terminado').length, 'curso en marcha', 'cursos en marcha')} · ${plural(S.masters.length, 'máster', 'másteres')} · ${cap(fDate(new Date()))}`, cta: `<button class="btn mint" data-act="import">${icon('upload')} Importar índice</button><a class="btn line" href="#incidencias">Auditar un PDF</a>`, body: masterStrip() + body, right: rightDefault(true) };
+  return { title: 'Sigamos con\ntus cursos', sub: `${plural(S.courses.filter(c => c.status !== 'terminado').length, 'curso en marcha', 'cursos en marcha')} · ${plural(S.masters.length, 'máster', 'másteres')} · ${cap(fDate(new Date()))}`, cta: `<button class="btn mint" data-act="new-course">${icon('plus')} Crear curso</button><button class="btn line" data-act="import">${icon('upload')} Importar índice</button><a class="btn line" href="#incidencias">Auditar un PDF</a>`, body: masterStrip() + body, right: rightDefault(true) };
 }
 
 function masterStrip() {
@@ -177,6 +177,13 @@ function masterStrip() {
 function courseTile(c, i) {
   const s = courseStats(c), dl = c.deadline ? parseYmd(c.deadline) : null, dd = dl ? dayDiff(dl, new Date()) : null;
   return `<button class="tile li" style="--i:${i}" data-go="curso-${c.id}"><b>${esc(c.name)}</b><span class="meta">${s.fin ? '<span class="tag b">Terminado</span>' : '<span class="tag">En curso</span>'}${c.prefix ? `<span class="tag">${esc(c.prefix)}</span>` : ''}${c.code ? `<span class="tag">${esc(c.code)}</span>` : ''}${dl ? `<span class="tag">${dd < 0 ? 'Entregado' : 'Entrega'} ${fShort(dl)}</span>` : ''}</span><span class="bot"><span class="row"><span>${[s.e ? `${s.ed}/${s.e} epígrafes` : '', s.k && !s.fin ? `${s.kd}/${s.k} checklist` : '', `${plural(s.v, 'vídeo', 'vídeos')}${s.ai ? ` + ${s.ai} IA` : ''}`].filter(Boolean).join(' · ')}</span><strong>${s.pct}%</strong></span><span class="meter"><i style="--p:${s.pct}%"></i></span></span></button>`;
+}
+/* Todos los vídeos de los cursos de un máster, con su código y su nombre */
+function masterVideos(m, cs) {
+  const key = m ? m.id : 'none', rows = cs.flatMap(c => c.videos.map(v => ({ c, v }))), ai = cs.reduce((a, c) => a + (+c.aiVideos || 0), 0);
+  const pend = rows.filter(x => x.v.status === 'pendiente').length, open = ui.mvOpen.has(key);
+  const list = rows.map(({ c, v }) => `<div class="mvr"><button class="vcode" data-act="copy-code" data-id="${v.id}" title="Copiar código">${esc(v.code || '—')}</button><span class="mvt">${esc(v.title)}</span><a class="mvc" href="#curso-${c.id}" data-go="curso-${c.id}" data-tab="videos" title="Abrir el curso">${esc(c.name)}</a><button class="st ${v.status}" data-act="cycle-video" data-id="${v.id}" title="Cambiar estado">${VIDEO_LABEL[v.status]}</button></div>`).join('');
+  return `<div class="mv ${open ? 'open' : ''}"><button class="mv-h" data-act="mv-toggle" data-id="${key}" aria-expanded="${open}">${icon('video')}<b>Vídeos del máster</b><span class="tiny">${plural(rows.length, 'vídeo', 'vídeos')}${ai ? ` + ${ai} de la IA` : ''}${rows.length ? ` · ${pend ? plural(pend, 'por insertar', 'por insertar') : 'todos insertados'}` : ''}</span><span class="end">${icon('chev-d', 'chv')}</span></button><div class="mv-b">${rows.length ? `<div class="mvr mvhead"><span>Código</span><span>Nombre</span><span>Curso</span><span>Estado</span></div>${list}<div class="mv-f"><button class="btn sm" data-act="mv-copy" data-id="${key}">${icon('copy')} Copiar lista</button></div>` : '<p class="tiny" style="padding:6px 4px">Los cursos de este máster todavía no tienen vídeos. Se añaden desde la sección «Vídeos» de cada curso.</p>'}</div></div>`;
 }
 function vMasters() {
   const title = 'Mis másteres', sub = cap(fDate(new Date()));
@@ -204,13 +211,13 @@ function vMasters() {
     const mt = totals(cs);
     const head = m ? `<h3>${esc(m.name)}</h3>${m.code ? `<span class="code">${esc(m.code)}</span>` : ''}` : '<h3>Sin máster</h3>';
     const tools = m ? `<button class="ib" data-act="edit-master" data-id="${m.id}" aria-label="Editar máster">${icon('edit')}</button><button class="ib" data-act="del-master" data-id="${m.id}" aria-label="Eliminar máster">${icon('trash')}</button>` : '';
-    return `<section class="mblock rv" id="${m ? 'mb-' + m.id : 'mb-none'}" style="--i:${i + 3}"><div class="mb-h">${head}<span class="tiny">${plural(cs.length, 'curso', 'cursos')}</span><span class="end"><span class="mb-meter"><span class="meter"><i style="--p:${mt.pct}%"></i></span>${mt.pct}%</span>${tools}</span></div><div class="tiles">${cs.map(courseTile).join('')}${m ? `<button class="tile add" data-act="new-course" data-id="${m.id}">${icon('plus')}<span>Añadir curso</span></button>` : ''}</div></section>`;
+    return `<section class="mblock rv" id="${m ? 'mb-' + m.id : 'mb-none'}" style="--i:${i + 3}"><div class="mb-h">${head}<span class="tiny">${plural(cs.length, 'curso', 'cursos')}</span><span class="end"><span class="mb-meter"><span class="meter"><i style="--p:${mt.pct}%"></i></span>${mt.pct}%</span>${tools}</span></div><div class="tiles">${cs.map(courseTile).join('')}${m ? `<button class="tile add" data-act="new-course" data-id="${m.id}">${icon('plus')}<span>Añadir curso</span></button>` : ''}</div>${masterVideos(m, cs)}</section>`;
   };
   const byName = (a, b) => (a.createdAt - b.createdAt) || a.name.localeCompare(b.name, 'es');
   const blocks = S.masters.map((m, i) => block(m, S.courses.filter(c => c.masterId === m.id).sort(byName), i)).join('');
   const orphans = S.courses.filter(c => !getM(c.masterId));
   const body = `${demoBar()}${hero}${cur ? `<div class="sec-h rv" style="--i:1"><h2>Continuar cursos</h2><small>${plural(nDone, 'completado', 'completados')}</small><span class="end"><button class="link" data-act="scroll-masters">Ver todos</button></span></div><div class="row2 b"><div class="list rv" style="--i:1">${cont}</div>${donutCard}</div>` : ''}<div class="sec-h rv" style="--i:2" id="all-masters"><h2>Másteres</h2><small>${plural(S.masters.length, 'máster', 'másteres')}</small><span class="end"><button class="btn sm" data-act="import">${icon('upload')} Importar índice</button><button class="btn pri sm" data-act="new-master">${icon('plus')} Nuevo máster</button></span></div>${blocks}${orphans.length ? block(null, orphans.sort(byName), S.masters.length) : ''}`;
-  return { title, sub, cta: `<button class="btn mint" data-act="new-master">${icon('plus')} Nuevo máster</button><button class="btn line" data-act="import">Importar índice</button>`, body, right: profile(ringsAll()) + rightNotes() };
+  return { title, sub, cta: `<button class="btn mint" data-act="new-course">${icon('plus')} Crear curso</button><button class="btn line" data-act="new-master">${icon('plus')} Nuevo máster</button><button class="btn line" data-act="import">Importar índice</button>`, body, right: profile(ringsAll()) + rightNotes() };
 }
 
 /* ---------- Notas tipo chat (panel derecho) ---------- */
@@ -495,7 +502,8 @@ function masterForm(m) {
 const masterOptions = (sel, none = false) => (none ? `<option value="" ${sel ? '' : 'selected'}>Sin máster</option>` : '') + S.masters.map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.name)}</option>`).join('') + `<option value="__new" ${S.masters.length || none ? '' : 'selected'}>＋ Nuevo máster…</option>`;
 function courseForm(c, masterId) {
   const mid = c ? (getM(c.masterId) ? c.masterId : '') : (masterId || S.masters[0]?.id || '');
-  modal(`${xBtn}<h2>${c ? 'Editar curso' : 'Nuevo curso'}</h2><p class="lead">${c ? 'Cambia los datos del curso.' : 'Se crea con la plantilla de checklist. El índice lo puedes pegar después.'}</p><form class="form" data-form="course" data-id="${c?.id || ''}"><div class="fgrid"><label class="field full">Nombre del curso<input id="f-cname" name="name" required value="${esc(c?.name || '')}" autofocus></label><label class="field full">Máster<select id="f-cmaster" name="master">${masterOptions(mid, true)}</select></label><label class="field full" id="f-newm-w" hidden>Nombre del nuevo máster<input id="f-newm" name="newMaster" placeholder="Máster en …"></label><label class="field">Código del curso<input id="f-ccode" name="code" value="${esc(c?.code || '')}" placeholder="MIA-11"></label><label class="field">Prefijo<input id="f-cpre" name="prefix" value="${esc(c?.prefix || '')}" placeholder="ia-multimodal_"></label><label class="field">Palabras objetivo<input id="f-cwords" name="words" type="number" min="0" step="500" inputmode="numeric" value="${esc(c?.words || '')}"></label><label class="field">Fecha de entrega<input id="f-cdl" name="deadline" type="date" value="${esc(c?.deadline || '')}"></label><label class="field">Estado<select id="f-cstatus" name="status"><option value="curso">En curso</option><option value="terminado" ${c?.status === 'terminado' ? 'selected' : ''}>Terminado</option></select></label><label class="field">Vídeos dados por la IA<input id="f-cai" name="aiVideos" type="number" min="0" step="1" inputmode="numeric" value="${esc(c?.aiVideos || 0)}"></label></div><div class="md-acts">${c ? `<button type="button" class="btn ghost danger left" data-act="del-course" data-id="${c.id}">${icon('trash')} Eliminar</button>` : ''}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${c ? 'Guardar' : 'Crear curso'}</button></div></form>`);
+  const idx = c ? '' : `<div class="imp"><label class="field">Índice del curso (opcional)<textarea id="f-itext" name="text" placeholder="Tema 1. Introducción&#10;1.1. Primer epígrafe&#10;1.2. Segundo epígrafe&#10;Tema 2. …"></textarea></label><div class="field">Vista previa<div class="prev" id="f-iprev">${previewHTML([])}</div></div></div><label class="switch"><input type="checkbox" name="tpl" checked> Poner la checklist de plantilla (${plural(S.settings.checklist.length, 'tarea', 'tareas')})</label>`;
+  modal(`${xBtn}<h2>${c ? 'Editar curso' : 'Crear curso'}</h2><p class="lead">${c ? 'Cambia los datos del curso.' : 'Elige el máster al que pertenece, pega el índice si ya lo tienes y listo. Lo demás se puede completar después.'}</p><form class="form" data-form="course" data-id="${c?.id || ''}"><div class="fgrid"><label class="field full">Nombre del curso<input id="f-cname" name="name" required value="${esc(c?.name || '')}" autofocus></label><label class="field full">Máster<select id="f-cmaster" name="master">${masterOptions(mid, true)}</select></label><label class="field full" id="f-newm-w" hidden>Nombre del nuevo máster<input id="f-newm" name="newMaster" placeholder="Máster en …"></label><label class="field">Código del curso<input id="f-ccode" name="code" value="${esc(c?.code || '')}" placeholder="MIA-11"></label><label class="field">Prefijo<input id="f-cpre" name="prefix" value="${esc(c?.prefix || '')}" placeholder="ia-multimodal_"></label><label class="field">Palabras objetivo<input id="f-cwords" name="words" type="number" min="0" step="500" inputmode="numeric" value="${esc(c?.words || '')}"></label><label class="field">Fecha de entrega<input id="f-cdl" name="deadline" type="date" value="${esc(c?.deadline || '')}"></label><label class="field">Estado<select id="f-cstatus" name="status"><option value="curso">En curso</option><option value="terminado" ${c?.status === 'terminado' ? 'selected' : ''}>Terminado</option></select></label><label class="field">Vídeos dados por la IA<input id="f-cai" name="aiVideos" type="number" min="0" step="1" inputmode="numeric" value="${esc(c?.aiVideos || 0)}"></label></div>${idx}<div class="md-acts">${c ? `<button type="button" class="btn ghost danger left" data-act="del-course" data-id="${c.id}">${icon('trash')} Eliminar</button>` : `<span class="tiny left" id="f-icount"></span>`}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${c ? 'Guardar' : 'Crear curso'}</button></div></form>`, !c);
 }
 function importForm(courseId) {
   modal(`${xBtn}<h2>Importar índice</h2><p class="lead">Pega el índice tal cual venga (Word, PDF o correo). Lo separo en temas y epígrafes; luego puedes editar cada línea. Si el curso ya tenía índice, conservo los epígrafes marcados que coincidan.</p><form class="form" data-form="import"><div class="fgrid"><label class="field full">Curso<select id="f-icourse" name="course"><option value="__new" ${courseId ? '' : 'selected'}>＋ Curso nuevo…</option>${S.courses.map(c => `<option value="${c.id}" ${c.id === courseId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><label class="field" data-new>Nombre del curso<input id="f-iname" name="name" placeholder="Nombre del curso"></label><label class="field" data-new>Máster<select id="f-imaster" name="master">${masterOptions(S.masters[0]?.id)}</select></label><label class="field" data-newm>Nombre del nuevo máster<input id="f-inewm" name="newMaster" placeholder="Máster en …"></label><label class="field" data-new>Prefijo (opcional)<input id="f-ipre" name="prefix" placeholder="docker_"></label><label class="switch field full" data-old><input type="checkbox" id="f-iappend" name="append"> Añadir al final del índice actual en lugar de reemplazarlo</label></div><div class="imp"><label class="field">Índice<textarea id="f-itext" name="text" required placeholder="Tema 1. Introducción&#10;1.1. Primer epígrafe&#10;1.2. Segundo epígrafe"></textarea></label><div class="field">Vista previa<div class="prev" id="f-iprev">${previewHTML([])}</div></div></div><div class="md-acts"><span class="tiny left" id="f-icount"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Montar índice</button></div></form>`, true);
@@ -524,9 +532,18 @@ function settingsForm() {
   const p = S.profile, st = S.settings;
   modal(`${xBtn}<h2>Ajustes</h2><p class="lead">Tu perfil, la plantilla de checklist y el formato de los códigos de vídeo.</p><form class="form" data-form="settings"><div class="ph"><span class="avatar-sm" id="f-ph">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span><label class="btn sm">${icon('upload')} Subir foto<input type="file" id="f-photo" accept="image/*" hidden></label>${p.photo ? '<button type="button" class="btn sm ghost" data-act="rm-photo">Quitar</button>' : ''}</div><div class="fgrid"><label class="field">Nombre<input id="f-pname" name="name" value="${esc(p.name)}"></label><label class="field">Rol<input id="f-prole" name="role" value="${esc(p.role)}"></label><label class="field">Nombre de la app<input id="f-papp" name="app" value="${esc(p.app)}"></label><label class="field">Código de vídeo<input id="f-vcode" name="videoCode" value="${esc(st.videoCode)}"><span class="hint">{prefijo}, {codigo}, {nn} (01, 02…) o {n}</span></label><label class="field full">Plantilla de checklist para cursos nuevos<textarea id="f-ckl" name="checklist">${esc(st.checklist.join('\n'))}</textarea><span class="hint">Una tarea por línea.</span></label></div><label class="switch"><input type="checkbox" id="f-intro" name="intro" ${st.intro ? 'checked' : ''}> Animación de entrada al abrir la web</label><div class="md-acts"><button type="button" class="btn ghost left" data-act="bin">${icon('bin')} Papelera</button><button class="btn pri">Guardar</button></div></form>`);
 }
+function syncForm() {
+  const on = Store.mode === 'github' && Store.token && !Store.tokenBad;
+  const lead = Store.mode === 'github'
+    ? 'TecnoTech guarda tus datos en tu repositorio de GitHub (Maury3a/temario, rama «datos»). Para escribir ahí, cada navegador o dispositivo necesita una clave de GitHub. Se pone una sola vez en cada uno.'
+    : 'Esta es la versión dentro de Claude, que guarda sus datos en Claude. La sincronización con GitHub funciona en la web maury3a.github.io/temario.';
+  const form = Store.mode === 'github' ? `<form class="form" data-form="token" autocomplete="off"><label class="field">Pega aquí la clave<input id="f-token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required></label><p class="hint" id="f-token-msg" role="status"></p><div class="md-acts">${on ? `<button type="button" class="btn ghost danger left" data-act="sync-off">Quitar la clave de este navegador</button>` : ''}<button type="button" class="btn ghost" data-close>Ahora no</button><button class="btn pri" id="f-token-go">${on ? 'Cambiar clave' : 'Conectar'}</button></div></form>` : '';
+  modal(`${xBtn}<h2>Sincronizar este navegador</h2><p class="lead">${lead}</p>${on ? `<div class="okbox">${icon('tick')}<span><b>Este navegador ya está sincronizado.</b> Lo que marques o cambies se guarda en GitHub y lo verás igual en el resto de dispositivos con la clave puesta.</span></div>` : ''}<ol class="steps"><li><b>Entra en GitHub con la cuenta Maury3a</b> (no con mauri3a) y abre <a href="${TOKEN_URL}" target="_blank" rel="noopener">este enlace para crear la clave</a>. Ya viene con el nombre «TecnoTech» y el permiso de escritura puestos.</li><li>Comprueba que arriba, en <b>Resource owner</b>, pone <b>Maury3a</b>.</li><li>En <b>Repository access</b> elige <b>Only select repositories</b> y marca solo <b>Maury3a/temario</b>.</li><li>En <b>Permissions → Repository permissions</b> comprueba que <b>Contents</b> está en <b>Read and write</b> (Metadata aparece sola en lectura).</li><li>Pulsa <b>Generate token</b> y copia la clave que empieza por <code>github_pat_</code>. GitHub solo la enseña una vez.</li><li>Pégala aquí abajo y pulsa <b>Conectar</b>.</li></ol><p class="hint">La clave se queda solo en este navegador y solo sirve para este repositorio. Si la pierdes o caduca, repites estos pasos. Ojo: el repositorio es público, así que cualquiera que lo abra en GitHub podría leer los datos, aunque no cambiarlos.</p>${form}`, true);
+  setTimeout(() => $('#f-token')?.focus(), 80);
+}
 function backupForm() {
   const kb = Math.max(1, Math.round(new Blob([JSON.stringify(S)]).size / 1024));
-  const where = Store.mode === 'db' ? `Los datos se guardan en Claude y los ve todo el que abre TecnoTech (${kb} KB). La copia sirve para tener un respaldo propio.` : `Los datos se guardan solo en este navegador (${kb} KB). Exporta una copia de vez en cuando, o para llevarlos a otro equipo.`;
+  const where = Store.mode === 'db' ? `Los datos se guardan en Claude y los ve todo el que abre TecnoTech (${kb} KB). La copia sirve para tener un respaldo propio.` : Store.mode === 'github' ? (Store.token ? `Los datos se guardan en GitHub (${kb} KB) y se ven igual en todos tus dispositivos. La copia sirve para tener un respaldo propio.` : `Este navegador no tiene la clave de GitHub: lo que cambies aquí se queda aquí (${kb} KB). Conecta la clave para sincronizar, o exporta una copia.`) : `Los datos se guardan solo en este navegador (${kb} KB). Exporta una copia de vez en cuando, o para llevarlos a otro equipo.`;
   modal(`${xBtn}<h2>Copia de seguridad</h2><p class="lead">${where} Importar una copia nunca borra nada: añade lo que falte y actualiza lo que coincida.</p><div class="form"><div class="bar-tools"><button class="btn pri" data-act="export">${icon('backup')} Descargar .json</button><button class="btn" data-act="copy-json">${icon('copy')} Copiar JSON</button></div><label class="field">Importar una copia (.json)<input type="file" id="f-impfile" accept=".json,application/json"></label><label class="field">…o pega el JSON<textarea id="f-impjson" placeholder='{"v":1, …}' style="min-height:110px"></textarea></label><div class="md-acts"><button type="button" class="btn ghost left" data-act="bin">${icon('bin')} Papelera</button><button class="btn" data-act="import-json">Importar y combinar</button></div></div>`);
 }
 
@@ -608,7 +625,13 @@ const FORMS = {
     const id = f.dataset.id;
     closeModal();
     if (id) { const c = getC(id); Object.assign(c, vals); touch(c); commit(); toast('Curso actualizado'); }
-    else { const c = newCourse(vals); persist(); ui.tab = 'indice'; openCourse(c); toast('Curso creado'); }
+    else {
+      const c = newCourse(vals), text = d.get('text') || '';
+      if (!d.get('tpl')) c.checklist = [];
+      const units = text.trim() && parseIndex(text).length ? importInto(c, text, false) : [];
+      persist(); ui.tab = 'indice'; openCourse(c);
+      toast(units.length ? `Curso creado con el índice: ${countText(units)}` : 'Curso creado');
+    }
   },
   import(f, d) {
     const text = d.get('text');
@@ -641,6 +664,21 @@ const FORMS = {
     if (id) { const r = findIn('videos', id); logVideo(r.c, r.x.status, vals.status); Object.assign(r.x, vals); touch(r.c); }
     else { const c = getC(d.get('course')); c.videos.push({ id: uid('v'), ...vals }); if (vals.status !== 'pendiente') logAct('v', c.id); touch(c); }
     closeModal(); commit(); toast(id ? 'Vídeo actualizado' : 'Vídeo añadido');
+  },
+  async token(f, d) {
+    const btn = $('#f-token-go'), msg = $('#f-token-msg');
+    const say = (t, bad) => { if (msg) { msg.textContent = t; msg.classList.toggle('bad', !!bad); } };
+    if (btn) btn.disabled = true;
+    say('Comprobando la clave con GitHub…');
+    const r = await Store.connect(d.get('token'));
+    if (btn) btn.disabled = false;
+    if (!r.ok) {
+      say(r.why === 'formato' ? 'Eso no parece una clave de GitHub: tiene que empezar por github_pat_.' : r.why === 'permiso' ? 'GitHub no deja escribir con esa clave. Revisa que sea de la cuenta Maury3a, que hayas elegido el repositorio temario y que Contents esté en «Read and write».' : 'No he podido hablar con GitHub. Comprueba la conexión y vuelve a intentarlo.', true);
+      return;
+    }
+    closeModal();
+    toast('Clave conectada: este navegador ya se sincroniza');
+    await ghSync();
   },
   settings(f, d) {
     Object.assign(S.profile, { name: d.get('name').trim() || 'Sin nombre', role: d.get('role').trim(), app: d.get('app').trim() || 'Temario' });
@@ -726,6 +764,14 @@ const ACTS = {
     });
   },
   'new-course': (t, id) => courseForm(null, id),
+  'sync-help': () => syncForm(),
+  'sync-off': () => { ask('Quitar la clave', 'Este navegador dejará de sincronizarse con GitHub. Los datos que ya están en GitHub no se tocan y puedes volver a conectar la clave cuando quieras.', 'Quitar clave', () => { Store.disconnect(); closeModal(); toast('Clave quitada de este navegador'); }); },
+  'mv-toggle': (t, id) => { const el = t.closest('.mv'); const on = !el.classList.contains('open'); el.classList.toggle('open', on); t.setAttribute('aria-expanded', on); if (on) ui.mvOpen.add(id); else ui.mvOpen.delete(id); },
+  'mv-copy': (t, id) => {
+    const cs = id === 'none' ? S.courses.filter(c => !getM(c.masterId)) : S.courses.filter(c => c.masterId === id);
+    const rows = cs.flatMap(c => c.videos.map(v => `${v.code || ''}\t${v.title}\t${c.name}`));
+    if (rows.length) copyText(rows.join('\n'), `${plural(rows.length, 'vídeo copiado', 'vídeos copiados')} (código, nombre y curso)`);
+  },
   'edit-course': (t, id) => courseForm(getC(id)),
   'del-course': (t, id) => {
     const c = getC(id);
@@ -886,20 +932,44 @@ function applyRemote(ch) {
   if (ui.route === 'curso' && !getC(ui.param)) { go('masteres'); return; }
   scheduleRedraw();
 }
+const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=TecnoTech&description=Sincronizar+TecnoTech&target_name=Maury3a&expires_in=365&contents=write';
 function renderSync(st) {
   const el = $('#sync'); if (!el) return;
-  let t, tip, cls = '';
+  let t, tip, cls = '', msg = '';
   if (st.mode === 'connecting') { t = 'Conectando…'; tip = 'Cargando los datos compartidos'; }
+  else if (st.mode === 'github') {
+    if (st.tokenBad) { t = 'Clave no válida'; tip = 'GitHub no acepta la clave de este navegador'; cls = 'bad'; msg = `${icon('alert')}<span><b>La clave de GitHub de este navegador no funciona.</b> Ha caducado, se ha revocado o no tiene permiso para escribir. Mientras tanto, lo que cambies aquí no se sincroniza.</span><button class="btn sm mint" data-act="sync-help">Poner una clave nueva</button>`; }
+    else if (!st.token) { t = 'Sin sincronizar'; tip = 'Este navegador no tiene la clave de GitHub: los cambios no llegan a otros dispositivos'; cls = 'warn'; msg = `${icon('alert')}<span><b>Este navegador no está sincronizado.</b> Lo que cambies aquí no llegará a tus otros dispositivos hasta que conectes la clave de GitHub (se hace una sola vez).</span><button class="btn sm mint" data-act="sync-help">Conectar la clave</button>`; }
+    else if (st.pending) { t = 'Guardando…'; tip = 'Subiendo los cambios a GitHub'; }
+    else if (st.failed) { t = st.offline ? 'Sin conexión' : 'Sin guardar'; tip = 'El último cambio no se ha podido subir a GitHub; se reintenta solo'; cls = 'bad'; }
+    else { t = 'Sincronizado'; tip = 'Guardado en GitHub (Maury3a/temario): lo ves igual en todos tus dispositivos'; cls = 'ok'; }
+  }
+  else if (st.mode === 'db') { msg = `${icon('alert')}<span><b>Versión dentro de Claude.</b> Sus datos son aparte de los de la web principal, <a href="https://maury3a.github.io/temario/" target="_blank" rel="noopener">maury3a.github.io/temario</a>, que es la que se sincroniza con GitHub.</span>`; }
+  if (st.mode === 'db') { if (!st.writable) { t = 'Solo lectura'; tip = 'Puedes verlo todo; para editar necesitas permiso de Colaborador'; cls = 'warn'; } else if (st.pending) { t = 'Guardando…'; tip = 'Guardando los cambios para todo el equipo'; } else if (st.failed) { t = 'Sin guardar'; tip = 'El último cambio no se ha podido guardar; vuelve a intentarlo'; cls = 'bad'; } else { t = 'Guardado'; tip = 'Guardado en Claude: lo ve todo el que abre TecnoTech'; cls = 'ok'; } }
+  else if (st.mode === 'github') { /* ya resuelto arriba */ }
   else if (st.mode === 'local') { t = 'En este navegador'; tip = 'Fuera de Claude los datos solo se guardan en este navegador'; cls = 'warn'; }
-  else if (!st.writable) { t = 'Solo lectura'; tip = 'Puedes verlo todo; para editar necesitas permiso de Colaborador'; cls = 'warn'; }
-  else if (st.pending) { t = 'Guardando…'; tip = 'Guardando los cambios para todo el equipo'; }
-  else if (st.failed) { t = 'Sin guardar'; tip = 'El último cambio no se ha podido guardar; vuelve a intentarlo'; cls = 'bad'; }
-  else { t = 'Guardado'; tip = 'Guardado en Claude: lo ve todo el que abre TecnoTech'; cls = 'ok'; }
-  el.className = 'sync ' + cls; el.textContent = t; el.title = tip;
-  const fm = $('#sf-mode'); if (fm) fm.textContent = st.mode === 'db' ? 'Datos compartidos en Claude · nada se borra: lo eliminado va a la papelera' : 'Nada se borra: lo eliminado va a la papelera';
+  el.className = 'sync ' + cls; el.textContent = t || ''; el.title = tip || '';
+  const bar = $('#syncbar');
+  if (bar) { const key = msg; if (bar.dataset.k !== key) { bar.dataset.k = key; bar.innerHTML = msg; } bar.hidden = !msg; bar.className = 'syncbar' + (cls === 'bad' ? ' bad' : st.mode === 'db' ? ' info' : ''); }
+  const fm = $('#sf-mode'); if (fm) fm.textContent = st.mode === 'db' ? 'Datos en Claude · nada se borra: lo eliminado va a la papelera' : st.mode === 'github' ? 'Datos en GitHub · nada se borra: lo eliminado va a la papelera' : 'Nada se borra: lo eliminado va a la papelera';
+}
+/* Primera lectura (y cada vez que se conecta una clave): GitHub manda, salvo lo que este navegador tenga sin subir */
+async function ghSync() {
+  try {
+    const remote = await Store.loadAll(S);
+    if (remote) {
+      S = migrate(remote);
+      if (ui.route === 'curso' && !getC(ui.param)) location.hash = 'masteres';
+      draw(false); persist();
+    } else if (Store.token) {
+      if (await Store.seed(S)) toast('Tus cursos ya están en GitHub: se verán igual en todos tus dispositivos');
+    }
+    return true;
+  } catch (e) { console.warn('[TecnoTech] carga', e); toast('No se ha podido leer GitHub; trabajas con la copia de este navegador'); return false; }
 }
 async function bootStore() {
   const { mode } = await Store.init({ onRemote: applyRemote, onStatus: renderSync });
+  if (mode === 'github') { await ghSync(); Store.subscribe(); }
   if (mode === 'db') {
     try {
       const remote = await Store.loadAll();

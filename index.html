@@ -2,8 +2,6 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script>/* Desde GitHub Pages, ir a la versión de Claude, que guarda los datos en todos los dispositivos */
-if (/\.github\.io$/i.test(location.hostname)) location.replace('https://claude.ai/artifact/XoSAHzsGEcffQqj8kx9Qp5' + (location.hash || ''));</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TecnoTech</title>
 <meta name="claude:search" content="TecnoTech es un gestor de cursos de másteres online: índice por temas, checklist, vídeos con código, notas, calendario y una pestaña de incidencias donde se sube el PDF de un curso y se audita. Cada incidencia aparece como una tarjeta con qué buscar, qué quitar y qué poner, y un botón para marcarla como corregida. Estilo de banca digital: verde bosque, menta y salvia, titulares condensados en mayúsculas.">
@@ -12,7 +10,7 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://claude.a
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,6 +77,8 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://claude.a
       </div>
     </header>
 
+    <div class="syncbar" id="syncbar" role="status" hidden></div>
+
     <main class="main" id="main">
       <header class="head">
         <div class="head-t">
@@ -112,9 +112,9 @@ if (/\.github\.io$/i.test(location.hostname)) location.replace('https://claude.a
 <div id="modal-root"></div>
 <div id="toasts" aria-live="polite"></div>
 
-<script src="seed.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="store.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="seed.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="store.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

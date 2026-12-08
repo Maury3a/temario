@@ -6,7 +6,7 @@ El diseño sigue el estilo de una web de banca digital: fondo salvia, marco blan
 
 ## Qué hace
 
-- **Másteres y cursos**: cada curso pertenece a un máster (o a ninguno) y guarda estado, código, prefijo, palabras objetivo y fecha de entrega.
+- **Másteres y cursos**: cada curso pertenece a un máster (o a ninguno) y guarda estado, código, prefijo, palabras objetivo y fecha de entrega. El botón **Crear curso** de la portada pide el máster, los datos y el índice. Dentro de cada máster hay un apartado **Vídeos del máster** con el código y el nombre de todos los vídeos de sus cursos.
 - **Importar índice**: pegas el índice tal cual y lo separa en temas y epígrafes (`Tema 1.`, `UD 2:`, `UDI 3`, `Módulo 4`, `1.1.`, `1.1.1`, viñetas…).
 - **Índice editable**, **checklist** con plantilla, **vídeos** con código `VID…`, contador de **vídeos dados por la IA**, **anotaciones**, **calendario semanal**, **pendientes** y **búsqueda** con `Ctrl + K`.
 - **Incidencias**: el botón **Copiar prompt** da el texto para una conversación nueva de Claude; ahí adjuntas el PDF del curso y Claude responde con todas las incidencias en un bloque que empieza por `CURSO:`. Pegas ese bloque en **Pegar auditoría** y se crea el curso auditado (si la respuesta se cortó, **Añadir incidencias** completa la misma auditoría sin repetir). El lector también entiende el formato antiguo de las auditorías (`I-14 · 4.3 › …`, **Buscar**, **Quitar**, **Poner**). Como alternativa, **Auditar el PDF aquí** sube el PDF y lo audita desde la propia web.
@@ -14,9 +14,12 @@ El diseño sigue el estilo de una web de banca digital: fondo salvia, marco blan
 
 ## Dónde se guardan los datos
 
-- **Dentro de Claude** (el artefacto publicado): en la base de datos del artefacto. Todo el que abre la web con permiso de **Colaborador** o superior ve y edita los mismos datos; con permiso de Lector solo puede verlos. La primera vez se suben los datos que hubiera en el navegador o, si no hay, los de `seed.js`.
-- **GitHub Pages** (`maury3a.github.io/temario`) redirige a la versión de Claude, para que los datos sean siempre los mismos en todos los navegadores y dispositivos.
-- **Fuera de Claude** (abriendo `index.html` en local): en el `localStorage` del navegador.
+- **Web principal: GitHub Pages** (`https://maury3a.github.io/temario/`). Los datos viven en este mismo repositorio, en la rama **`datos`** (carpeta `data/`: `core.json` con másteres, cursos y eventos; `log.json`, `auditorias.json`, `inc-<auditoría>.json`, `papelera.json`). Leerlos puede hacerlo cualquiera; escribir exige una **clave de GitHub** (token) que cada navegador o dispositivo guarda una sola vez. Mientras un navegador no la tenga, la web se ve igual pero muestra un aviso con las instrucciones y sus cambios no se sincronizan; al conectar la clave se fusionan con lo que haya en GitHub (gana lo último editado en cada curso).
+- **Cómo crear la clave**: con la cuenta **Maury3a**, crear un *fine-grained personal access token* con acceso solo a `Maury3a/temario` y permiso **Contents: Read and write**. Las instrucciones paso a paso salen en la propia web («Conectar la clave»).
+- **Versión dentro de Claude** (el artefacto publicado): sus datos viven en la base de datos del artefacto, aparte de los de GitHub. Aquí funciona además la auditoría automática de PDF.
+- **Abriendo `index.html` en local**: también usa GitHub (si hay conexión) y guarda una copia en el `localStorage`.
+
+El repositorio es público, así que los datos de la rama `datos` los puede leer cualquiera que abra el repositorio.
 
 **Nada se borra.** Lo que se elimina (másteres, cursos, temas, epígrafes, tareas, vídeos, notas, eventos, índices reemplazados) va a la **Papelera** (en Ajustes o en el pie de página) y se puede restaurar. Importar una copia `.json` combina, nunca reemplaza.
 
@@ -32,5 +35,5 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 | `styles.css` | Estilos, tema claro y oscuro, animaciones y diseño adaptable |
 | `seed.js` | Datos iniciales (másteres, cursos, vídeos, checklist) |
 | `data.js` | Modelo de datos, estadísticas e importador de índices |
-| `store.js` | Guardado: base de datos compartida en Claude o navegador, papelera |
+| `store.js` | Guardado: GitHub (rama `datos`) o base de datos de Claude, fusión de cambios, papelera |
 | `app.js` | Vistas, formularios, acciones, incidencias y auditoría de PDF |
