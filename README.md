@@ -40,6 +40,9 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Auditoría de ejemplo**: AFO0295SG (98 cambios, 8 ya marcados) viene cargada en Incidencias; se puede borrar y no vuelve a aparecer.
+- **Círculos de cursos** de la portada más arriba, con ventana al pasar el ratón: estado, entrega, progreso, datos y próximas tareas.
+
 - **Botón «+»** arriba a la derecha en todas las páginas: abre «Crear curso» (máster, índice, plantilla de checklist).
 - **Modo oscuro**: interruptor luna/sol en la barra superior; se recuerda en cada navegador (`tt.theme`). Por defecto, claro.
 - **Calendario**: vista **mensual** por defecto; selector Mensual / Bisemanal / Semanal (se recuerda en `tt.calview`). En el mes, pulsa un día para crear un evento o «+N más» para abrir esa semana.

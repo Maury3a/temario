@@ -169,12 +169,42 @@ function vPanel() {
   return { title: 'Sigamos con\ntus cursos', sub: `${plural(S.courses.filter(c => c.status !== 'terminado').length, 'curso en marcha', 'cursos en marcha')} · ${plural(S.masters.length, 'máster', 'másteres')} · ${cap(fDate(new Date()))}`, cta: `<button class="btn mint" data-act="new-course">${icon('plus')} Crear curso</button><button class="btn line" data-act="import">${icon('upload')} Importar índice</button><a class="btn line" href="#incidencias">Auditar un PDF</a>`, body: courseStrip() + body, right: rightHome() };
 }
 
+/* Ventana con todos los datos del curso al pasar el ratón por un círculo de la portada */
+function courseCard(c) {
+  const s = courseStats(c), m = getM(c.masterId), dl = c.deadline ? parseYmd(c.deadline) : null, dd = dl ? dayDiff(dl, new Date()) : null;
+  const state = s.fin ? 'Terminado' : s.done ? 'Todo marcado' : 'En curso';
+  const when = dd === null ? 'Sin fecha de entrega' : dd < 0 ? `Entregado el ${fShort(dl)}` : dd === 0 ? 'Entrega hoy' : `Entrega ${fShort(dl)} · ${dd === 1 ? 'mañana' : 'en ' + dd + ' días'}`;
+  const row = (l, a, b, extra = '') => `<div class="cp-r"><span>${l}</span><b>${a}${b != null ? '/' + b : ''}${extra}</b><i style="--p:${b ? pctOf(a, b) : 0}%"></i></div>`;
+  const pend = c.checklist.filter(k => !k.done), left = s.v - s.vd;
+  const facts = [['Máster', m ? m.name : 'Sin máster'], ['Temas', String(c.units.length)], ['Notas', String(s.n)], c.prefix ? ['Prefijo', c.prefix] : null, c.code ? ['Código', c.code] : null, c.words ? ['Palabras', String(c.words)] : null].filter(Boolean);
+  return `<div class="cp-h"><span class="cp-pct" style="--p:${s.pct}%"><b>${s.pct}%</b></span><div><strong>${esc(c.name)}</strong><span class="cp-tags"><em class="${s.fin ? 'fin' : ''}">${state}</em><em>${esc(when)}</em></span></div></div>
+  <div class="cp-bars">${row('Checklist', s.kd, s.k)}${row('Epígrafes', s.ed, s.e)}${row('Vídeos insertados', s.vd, s.v, s.ai ? ` + ${s.ai} IA` : '')}</div>
+  <dl class="cp-f">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  ${pend.length ? `<div class="cp-t"><small>${plural(pend.length, 'tarea pendiente', 'tareas pendientes')}</small>${pend.slice(0, 3).map(k => `<span>${esc(k.text.length > 64 ? k.text.slice(0, 62) + '…' : k.text)}</span>`).join('')}</div>` : ''}
+  ${left > 0 ? `<p class="cp-n">${plural(left, 'vídeo por insertar', 'vídeos por insertar')}</p>` : ''}`;
+}
+function cpopHide() { const p = $('#cpop'); if (p) p.classList.remove('on'); }
+function cpopShow(el) {
+  const c = getC(el.dataset.cid);
+  let pop = $('#cpop');
+  if (!pop) { pop = document.createElement('div'); pop.id = 'cpop'; pop.setAttribute('role', 'tooltip'); document.body.appendChild(pop); }
+  pop.innerHTML = c ? courseCard(c) : '<div class="cp-h"><div><strong>Todos los cursos</strong><span class="cp-tags"><em>Ver el resto</em></span></div></div>';
+  const r = el.getBoundingClientRect(), w = Math.min(340, innerWidth - 24);
+  pop.style.width = w + 'px';
+  const h = pop.offsetHeight, left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+  let top = r.bottom + 14, up = false;
+  if (top + h > innerHeight - 12 && r.top - h - 14 > 8) { top = r.top - h - 14; up = true; }
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, r.left + r.width / 2 - left)) + 'px');
+  pop.classList.toggle('up', up);
+  pop.classList.add('on');
+}
 function courseStrip() {
   const cs = ordered();
   if (!cs.length) return '';
   const max = 14, shown = cs.slice(0, max), rest = cs.length - shown.length;
   const lab = c => (shortName(c).replace(/[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '') || initials(c.name)).slice(0, 3).toUpperCase();
-  return `<div class="mstrip rv" style="--i:0" aria-label="Cursos">${shown.map((c, i) => { const p = courseStats(c).pct; return `<button class="mdot" data-go="curso-${c.id}" title="${esc(c.name)} · ${p}%" style="--p:${p}%;--i:${i}"><span>${esc(lab(c))}</span></button>`; }).join('')}${rest > 0 ? `<button class="mdot more" data-go="masteres" title="Ver todos los cursos" style="--p:0%;--i:${shown.length}"><span>+${rest}</span></button>` : ''}</div>`;
+  return `<div class="mstrip rv" style="--i:0" aria-label="Cursos">${shown.map((c, i) => { const p = courseStats(c).pct; return `<button class="mdot" data-go="curso-${c.id}" data-cid="${c.id}" aria-label="${esc(c.name)} · ${p}%" style="--p:${p}%;--i:${i}"><span>${esc(lab(c))}</span></button>`; }).join('')}${rest > 0 ? `<button class="mdot more" data-go="masteres" aria-label="Ver todos los cursos" style="--p:0%;--i:${shown.length}"><span>+${rest}</span></button>` : ''}</div>`;
 }
 
 /* ---------- Vista: Másteres ---------- */
@@ -431,6 +461,7 @@ function draw(anim) {
   $('#view').innerHTML = out.body;
   $('#right').innerHTML = out.right || '';
   $('#wrap').classList.toggle('solo', !out.right);
+  cpopHide();
   setNav(); badges(); renderBell();
   afterDraw(anim, prevTab);
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* sin selección */ } } }
@@ -1044,7 +1075,7 @@ async function bootStore() {
     } catch (e) { console.warn('[TecnoTech] carga', e); toast('No se han podido cargar los datos compartidos'); }
   }
   Store.watch('auditorias', docs => { if (!docs) return; AU.list = docs; AU.ready = true; onAuditData(); });
-  Store.watch('incidencias', docs => { if (!docs) return; AU.incs = docs; onAuditData(); });
+  Store.watch('incidencias', docs => { if (!docs) return; AU.incs = docs; AU.incsReady = true; onAuditData(); });
   draw(false);
 }
 
@@ -1099,7 +1130,24 @@ function auditState(a) {
   if ((a.status === 'auditando' || a.status === 'leyendo') && a.beat && Date.now() - a.beat < 180000) return { label: 'En marcha', cls: 'run' };
   return { label: 'A medias', cls: 'warn' };
 }
+/* Auditoría de ejemplo: se carga una sola vez (ids fijos, así no se duplica entre dispositivos) */
+function seedExample() {
+  const ex = window.EXAMPLE_AUDIT;
+  if (!ex || S.settings.exampleAudit || !AU.ready || !AU.incsReady || !Store.writable) return;
+  S.settings.exampleAudit = true;
+  persist();
+  if (AU.list.some(a => a.id === 'a-ejemplo-afo0295sg')) return;
+  const now = Date.now(), a = { id: 'a-ejemplo-afo0295sg', title: ex.title, file: '', source: 'ejemplo', status: 'lista', chunks: 0, chunkDone: 0, createdAt: now, updatedAt: now, by: Store.me, more: false, example: true, obs: ex.resumen ? { resumen: 'Sobre el código: ' + ex.resumen, urgentes: [] } : null };
+  AU.list.push(a); Store.put('auditorias/' + a.id, a);
+  ex.incs.forEach((o, n) => {
+    const done = n < 8, id = 'i-ejemplo-' + String(n + 1).padStart(3, '0');
+    const i = { id, aid: a.id, chunk: -1, pos: n + 1, code: o.code, parte: o.parte, ud: o.ud, epigrafe: o.epigrafe, zona: o.zona, categoria: o.categoria, problema: o.problema, buscar: o.buscar, quitar: o.quitar, poner: o.poner, cambios: o.cambios, nota: o.nota, done, doneAt: done ? now - (8 - n) * 3600e3 : null, doneBy: done ? Store.me : '', at: now };
+    AU.incs.push(i); Store.put('incidencias/' + id, i);
+  });
+  onAuditData();
+}
 function onAuditData() {
+  seedExample();
   const ids = [...new Set(AU.incs.map(i => i.doneBy).filter(id => id && !(id in AU.names)))];
   if (ids.length) { ids.forEach(id => { AU.names[id] = ''; }); Store.names(ids).then(n => { Object.assign(AU.names, n); if (ui.route === 'auditoria') scheduleRedraw(); }); }
   badges();
@@ -1797,6 +1845,11 @@ document.addEventListener('drop', e => {
 });
 
 /* ---------- Eventos globales ---------- */
+document.addEventListener('mouseover', e => { const d = e.target.closest && e.target.closest('.mdot'); if (d) cpopShow(d); });
+document.addEventListener('mouseout', e => { const d = e.target.closest && e.target.closest('.mdot'); if (d && !d.contains(e.relatedTarget)) cpopHide(); });
+document.addEventListener('focusin', e => { const d = e.target.closest && e.target.closest('.mdot'); if (d) cpopShow(d); });
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.mdot')) cpopHide(); });
+addEventListener('scroll', cpopHide, { passive: true });
 document.addEventListener('click', e => {
   const pop = $('#bell-pop');
   if (!pop.hidden && !e.target.closest('#bell-pop, #bell')) pop.hidden = true;
