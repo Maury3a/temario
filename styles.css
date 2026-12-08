@@ -6,7 +6,7 @@
    LAYOUT  marco blanco sobre salvia; barra superior con pestañas; titular centrado, bosque, hoja blanca y pie verde */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --sage: light-dark(#c8d3cb, #070f0c);
   --frame: light-dark(#ffffff, #0c1713);
   --card: light-dark(#f1f2ee, #12211b);
@@ -35,8 +35,8 @@
   --base: 0s;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
-:root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] { color-scheme: dark; }
+/* Siempre con los colores claros de la referencia, aunque el sistema o Claude estén en modo oscuro */
+:root, :root[data-theme=light], :root[data-theme=dark] { color-scheme: light; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 * { box-sizing: border-box; min-width: 0; }
