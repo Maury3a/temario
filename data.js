@@ -65,7 +65,7 @@ function migrate(s) {
     settings: { ...b.settings, ...(s.settings || {}) },
     masters: Array.isArray(s.masters) ? s.masters : [],
     courses: (Array.isArray(s.courses) ? s.courses : []).map(c => {
-      const o = { code: '', prefix: '', words: '', deadline: '', status: 'curso', aiVideos: 0, modulo: '', top50: false, alcance: '', units: [], checklist: [], videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now(), ...c };
+      const o = { code: '', prefix: '', words: '', deadline: '', status: 'curso', aiVideos: 0, modulo: '', top50: false, alcance: '', scormVideos: false, scormSoloPend: false, units: [], checklist: [], videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now(), ...c };
       o.videos = o.videos.map(v => ({ url: '', duration: '', notes: '', unitId: '', ...v, status: VIDEO_STATES.includes(v.status) ? v.status : (v.status ? 'insertado' : 'pendiente') }));
       o.checklist = o.checklist.map(k => ({ url: '', ...k }));
       return o;

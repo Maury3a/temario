@@ -974,3 +974,12 @@ p.hint { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 1
 .sc-t summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .sc-t .fgrid { margin: 12px 0; }
 @media (max-width: 760px) { .sc-grid { grid-template-columns: 1fr; } .sc-out { min-height: 260px !important; } }
+
+/* ---------- Secciones plegables del curso ---------- */
+.csec .sec-tg { margin-left: auto; align-self: center; transition: transform .35s var(--ease); }
+.csec.fold .sec-tg { transform: rotate(-90deg); }
+.csec-b { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .4s var(--ease); }
+.csec.fold .csec-b { grid-template-rows: 0fr; }
+.csec-b > div { overflow: hidden; min-height: 0; padding: 4px; margin: -4px; }
+.csec.fold { gap: 0; }
+.csec.fold .csec-b > div { padding: 0; margin: 0; }

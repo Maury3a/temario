@@ -19,7 +19,7 @@ const stored = (() => { const raw = Store.loadLocal(); return raw ? migrate(raw)
 const seed = window.TEMARIO_SEED ? migrate(JSON.parse(JSON.stringify(window.TEMARIO_SEED))) : null;
 let S = stored && !(stored.demo && seed) ? stored : (seed || stored || demoState());
 const fresh = S !== stored;
-const ui = { mvOpen: new Set(), route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, cm: 0, calView: (() => { try { const v = localStorage.getItem('tt.calview'); return ['mes', 'bisemana', 'semana'].includes(v) ? v : 'mes'; } catch (e) { return 'mes'; } })(), act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
+const ui = { fold: (() => { try { return new Set(JSON.parse(localStorage.getItem('tt.fold') || '[]')); } catch (e) { return new Set(); } })(), mvOpen: new Set(), route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, cm: 0, calView: (() => { try { const v = localStorage.getItem('tt.calview'); return ['mes', 'bisemana', 'semana'].includes(v) ? v : 'mes'; } catch (e) { return 'mes'; } })(), act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
 
 const getC = id => S.courses.find(c => c.id === id);
 const getM = id => S.masters.find(m => m.id === id);
@@ -298,7 +298,7 @@ function vCourse() {
   const cover = `<section class="cover rv" style="--i:0">${ART}<div class="big">${ring(s.pct, 104, 8)}<em data-count="${s.pct}" data-suf="%">${s.pct}%</em></div><div class="stats"><div><b>${s.ed}/${s.e}</b><small>Epígrafes</small></div><div><b>${s.kd}/${s.k}</b><small>Checklist</small></div><div><b>${s.vd}/${s.v}</b><small>Vídeos insertados${s.ai ? ` · ${s.ai} de la IA` : ''}</small></div><div><b>${s.n}</b><small>Notas</small></div></div><div class="acts"><button class="btn sm" data-act="edit-course" data-id="${c.id}">${icon('edit')} Editar curso</button><button class="btn sm" data-act="import" data-id="${c.id}">${icon('upload')} Importar índice</button><button class="btn sm" data-act="toggle-status" data-id="${c.id}">${icon('check')} ${s.fin ? 'Reabrir curso' : 'Marcar terminado'}</button><button class="btn sm" data-act="new-event" data-cid="${c.id}">${icon('cal')} Evento</button><button class="btn sm" data-act="scorm" data-id="${c.id}">${icon('copy')} Tarea Scormizar</button></div></section>`;
   const secs = [['checklist', 'Checklist', `${s.kd}/${s.k}`], ['indice', 'Índice', `${s.ed}/${s.e}`], ['notas', 'Anotaciones', s.n], ['videos', 'Vídeos', s.ai ? `${s.v}+${s.ai}` : s.v]];
   const nav = `<nav class="cnav rv" style="--i:1" aria-label="Secciones del curso">${secs.map(([k, l, n]) => `<button data-act="cjump" data-id="sec-${k}">${l}<span>${n}</span></button>`).join('')}</nav>`;
-  const sec = (k, l, extra, html, i) => `<section class="csec rv" style="--i:${i}" id="sec-${k}"><div class="sec-h"><h2>${l}</h2>${extra}</div>${html}</section>`;
+  const sec = (k, l, extra, html, i) => { const f = ui.fold.has(c.id + ':' + k); return `<section class="csec rv ${f ? 'fold' : ''}" style="--i:${i}" id="sec-${k}"><div class="sec-h"><h2>${l}</h2>${extra}<button class="ib tg sec-tg" data-act="fold-sec" data-id="${k}" aria-expanded="${!f}" aria-label="Plegar o desplegar ${l}" title="Plegar o desplegar">${icon('chev-d')}</button></div><div class="csec-b"><div>${html}</div></div></section>`; };
   const body = cover + nav
     + sec('checklist', 'Checklist', `<small>${s.k ? `${s.kd} de ${s.k} hechas` : 'sin tareas'}</small>`, paneCheck(c), 2)
     + sec('indice', 'Índice', `<small>${s.e ? `${s.ed} de ${s.e} epígrafes` : 'sin índice'}</small>`, paneIndex(c), 3)
@@ -620,24 +620,33 @@ function courseForm(c, masterId) {
 const SCORM_ALC = ['Nacional', 'Internacional', 'LATAM'];
 const SCORM_IND = '- Sacar cada epígrafe de la unidad de "Para finalizar" como UDIS independientes al final del módulo.';
 const SCORM_EST = ['- Nombre del curso', '- Módulo con el Nombre del curso', '   - Unidad didáctica. Contenido Teórico', '   - Aplicaciones prácticas', '   - Glosario', '   - Bibliografía', '   - Legislación de referencia', '   - Actividades prácticas', '   - Examen'].join('\n\n');
+const SCORM_SEP = '-'.repeat(40), SCORM_NOITEMS = 'No solicitar tarea de rellenar items';
+function scormVideos(c) {
+  const ord = new Map(c.units.map((u, i) => [u.id, i]));
+  return c.videos.map((v, i) => ({ v, i })).filter(({ v }) => !c.scormSoloPend || v.status !== 'insertado').sort((a, b) => (ord.has(a.v.unitId) ? ord.get(a.v.unitId) : 1e6) - (ord.has(b.v.unitId) ? ord.get(b.v.unitId) : 1e6) || a.i - b.i).map(({ v }) => v);
+}
 function scormText(c) {
   const m = getM(c.masterId), ia = Math.max(0, +c.aiVideos || 0), alc = c.alcance;
   const l1 = `MOD ${c.modulo || '[nº de módulo]'} de ${m ? m.name : '[máster]'}.`;
   const l2 = `${c.top50 ? 'PROYECTO TOP 50 ' : ''}MÁSTER ${alc ? alc.toUpperCase() : '[alcance]'} - Contenido ${alc === 'LATAM' ? 'LATAM' : alc ? alc.toLowerCase() : '[alcance]'}.`;
   const l3 = ia ? (ia === 1 ? 'Viene 1 vídeo introducido por la IA' : `Vienen ${ia} vídeos introducidos por la IA`) : '';
   const ind = (S.settings.scormInd ?? SCORM_IND).trim(), est = (S.settings.scormEst ?? SCORM_EST).trim();
-  return [[l1, l2, l3].filter(Boolean).join('\n'), 'INDICACIONES A LA HORA DE SOLICITAR TAREA DE SCORMIZAR MATERIAL:\n\n' + ind, 'ESTRUCTURA FINAL DEL REPOSITORIO:\n\n' + est].join('\n\n');
+  const vids = c.scormVideos ? [SCORM_NOITEMS, SCORM_SEP, ...scormVideos(c).map(v => `${v.title} —- ${v.code || '—'}`), SCORM_SEP] : [];
+  return [[l1, l2, l3, ...vids].filter(Boolean).join('\n'), 'INDICACIONES A LA HORA DE SOLICITAR TAREA DE SCORMIZAR MATERIAL:\n\n' + ind, 'ESTRUCTURA FINAL DEL REPOSITORIO:\n\n' + est].join('\n\n');
 }
 function scormForm(c) {
   if (!c) return;
   const m = getM(c.masterId), ind = S.settings.scormInd ?? SCORM_IND, est = S.settings.scormEst ?? SCORM_EST;
-  modal(`${xBtn}<h2>Tarea de scormizar material</h2><p class="lead">Rellena los datos de «${esc(c.name)}» y copia el texto para el campo Observaciones. Los datos se guardan en el curso.</p><div class="sc-grid"><div class="fgrid sc-f"><label class="field full">Máster<input value="${esc(m ? m.name : 'Sin máster')}" disabled></label><label class="field">Nº de módulo<input id="sc-mod" inputmode="numeric" value="${esc(c.modulo || '')}" placeholder="11" autofocus></label><label class="field">Alcance<select id="sc-alc"><option value="">Elige…</option>${SCORM_ALC.map(a => `<option ${c.alcance === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label><label class="switch field full"><input type="checkbox" id="sc-top" ${c.top50 ? 'checked' : ''}> Proyecto TOP 50</label><label class="field full">Vídeos introducidos por la IA (0 si no vienen)<input id="sc-ia" type="number" min="0" step="1" inputmode="numeric" value="${+c.aiVideos || 0}"></label></div><label class="field sc-o">Observaciones (se copian tal cual)<textarea id="sc-out" class="sc-out" readonly></textarea></label></div><details class="sc-t"><summary>Indicaciones y estructura del repositorio (iguales para todos los cursos)</summary><div class="fgrid"><label class="field full">Indicaciones<textarea id="sc-ind" style="min-height:90px">${esc(ind)}</textarea></label><label class="field full">Estructura final del repositorio<textarea id="sc-est" style="min-height:230px">${esc(est)}</textarea></label></div><button type="button" class="btn ghost sm" id="sc-reset">Restaurar las de siempre</button></details><div class="md-acts"><button type="button" class="btn ghost" id="sc-name">Copiar nombre del curso</button><button type="button" class="btn pri" id="sc-copy">${icon('copy')} Copiar observaciones</button></div>`, true);
+  modal(`${xBtn}<h2>Tarea de scormizar material</h2><p class="lead">Rellena los datos de «${esc(c.name)}» y copia el texto para el campo Observaciones. Los datos se guardan en el curso.</p><div class="sc-grid"><div class="fgrid sc-f"><label class="field full">Máster<input value="${esc(m ? m.name : 'Sin máster')}" disabled></label><label class="field">Nº de módulo<input id="sc-mod" inputmode="numeric" value="${esc(c.modulo || '')}" placeholder="11" autofocus></label><label class="field">Alcance<select id="sc-alc"><option value="">Elige…</option>${SCORM_ALC.map(a => `<option ${c.alcance === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label><label class="switch field full"><input type="checkbox" id="sc-top" ${c.top50 ? 'checked' : ''}> Proyecto TOP 50</label><label class="field full">Vídeos introducidos por la IA (0 si no vienen)<input id="sc-ia" type="number" min="0" step="1" inputmode="numeric" value="${+c.aiVideos || 0}"></label><label class="switch field full"><input type="checkbox" id="sc-vid" ${c.scormVideos ? 'checked' : ''}> Los vídeos los meto yo en la tarea</label><label class="switch field full" id="sc-solo-w" ${c.scormVideos ? '' : 'hidden'}><input type="checkbox" id="sc-solo" ${c.scormSoloPend ? 'checked' : ''}> Solo los pendientes de insertar</label><p class="tiny full" id="sc-vcount"></p></div><label class="field sc-o">Observaciones (se copian tal cual)<textarea id="sc-out" class="sc-out" readonly></textarea></label></div><details class="sc-t"><summary>Indicaciones y estructura del repositorio (iguales para todos los cursos)</summary><div class="fgrid"><label class="field full">Indicaciones<textarea id="sc-ind" style="min-height:90px">${esc(ind)}</textarea></label><label class="field full">Estructura final del repositorio<textarea id="sc-est" style="min-height:230px">${esc(est)}</textarea></label></div><button type="button" class="btn ghost sm" id="sc-reset">Restaurar las de siempre</button></details><div class="md-acts"><button type="button" class="btn ghost" id="sc-name">Copiar nombre del curso</button><button type="button" class="btn pri" id="sc-copy">${icon('copy')} Copiar observaciones</button></div>`, true);
   const out = $('#sc-out'), upd = () => { out.value = scormText(c); };
-  const sync = () => {
+  const sync = save => {
     c.modulo = $('#sc-mod').value.trim(); c.alcance = $('#sc-alc').value; c.top50 = $('#sc-top').checked; c.aiVideos = Math.max(0, Math.round(+$('#sc-ia').value || 0));
-    touch(c); persist(); upd();
+    c.scormVideos = $('#sc-vid').checked; c.scormSoloPend = $('#sc-solo').checked; $('#sc-solo-w').hidden = !c.scormVideos;
+    const n = scormVideos(c).length; $('#sc-vcount').textContent = c.scormVideos ? (n ? `${plural(n, 'vídeo', 'vídeos')} del apartado Vídeos de este curso, bajo «${SCORM_NOITEMS}».` : 'Este curso aún no tiene vídeos en su apartado Vídeos.') : '';
+    if (save !== false) { touch(c); persist(); }
+    upd();
   };
-  ['sc-mod', 'sc-alc', 'sc-top', 'sc-ia'].forEach(id => $('#' + id).addEventListener('input', sync));
+  ['sc-mod', 'sc-alc', 'sc-top', 'sc-ia', 'sc-vid', 'sc-solo'].forEach(id => $('#' + id).addEventListener('input', sync));
   const tpl = () => { S.settings.scormInd = $('#sc-ind').value; S.settings.scormEst = $('#sc-est').value; persist(); upd(); };
   $('#sc-ind').addEventListener('input', tpl); $('#sc-est').addEventListener('input', tpl);
   $('#sc-reset').onclick = () => { delete S.settings.scormInd; delete S.settings.scormEst; $('#sc-ind').value = SCORM_IND; $('#sc-est').value = SCORM_EST; persist(); upd(); };
@@ -647,7 +656,7 @@ function scormForm(c) {
     if (!c.alcance) { toast('Elige el alcance: Nacional, Internacional o LATAM'); $('#sc-alc').focus(); return; }
     copyText(scormText(c), 'Observaciones copiadas: pégalas en la tarea');
   };
-  upd();
+  sync(false);
 }
 function importForm(courseId) {
   modal(`${xBtn}<h2>Importar índice</h2><p class="lead">Pega el índice tal cual venga (Word, PDF o correo). Lo separo en temas y epígrafes; luego puedes editar cada línea. Si el curso ya tenía índice, conservo los epígrafes marcados que coincidan.</p><form class="form" data-form="import"><div class="fgrid"><label class="field full">Curso<select id="f-icourse" name="course"><option value="__new" ${courseId ? '' : 'selected'}>＋ Curso nuevo…</option>${S.courses.map(c => `<option value="${c.id}" ${c.id === courseId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><label class="field" data-new>Nombre del curso<input id="f-iname" name="name" placeholder="Nombre del curso"></label><label class="field" data-new>Máster<select id="f-imaster" name="master">${masterOptions(S.masters[0]?.id)}</select></label><label class="field" data-newm>Nombre del nuevo máster<input id="f-inewm" name="newMaster" placeholder="Máster en …"></label><label class="field" data-new>Prefijo (opcional)<input id="f-ipre" name="prefix" placeholder="docker_"></label><label class="switch field full" data-old><input type="checkbox" id="f-iappend" name="append"> Añadir al final del índice actual en lugar de reemplazarlo</label></div><div class="imp"><label class="field">Índice<textarea id="f-itext" name="text" required placeholder="Tema 1. Introducción&#10;1.1. Primer epígrafe&#10;1.2. Segundo epígrafe"></textarea></label><div class="field">Vista previa<div class="prev" id="f-iprev">${previewHTML([])}</div></div></div><div class="md-acts"><span class="tiny left" id="f-icount"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Montar índice</button></div></form>`, true);
@@ -930,7 +939,16 @@ const ACTS = {
     });
   },
   tab: (t, id) => { ui.tab = id; draw(false); $('#pane')?.classList.add('pop'); },
-  cjump: (t, id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); },
+  'fold-sec': (t, k) => {
+    const key = ui.param + ':' + k, sec = document.getElementById('sec-' + k);
+    if (ui.fold.has(key)) ui.fold.delete(key); else ui.fold.add(key);
+    sec?.classList.toggle('fold', ui.fold.has(key)); t.setAttribute('aria-expanded', String(!ui.fold.has(key)));
+    try { localStorage.setItem('tt.fold', JSON.stringify([...ui.fold])); } catch (e) { /* sin almacenamiento */ }
+  },
+  cjump: (t, id) => {
+    const key = ui.param + ':' + id.replace('sec-', '');
+    if (ui.fold.has(key)) { ui.fold.delete(key); document.getElementById(id)?.classList.remove('fold'); document.querySelector(`#${id} .sec-tg`)?.setAttribute('aria-expanded', 'true'); try { localStorage.setItem('tt.fold', JSON.stringify([...ui.fold])); } catch (e) { /* sin almacenamiento */ } }
+    const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); },
   'toggle-unit': (t, id) => {
     if (ui.shut.has(id)) ui.shut.delete(id); else ui.shut.add(id);
     document.getElementById('row-' + id)?.classList.toggle('shut', ui.shut.has(id));
