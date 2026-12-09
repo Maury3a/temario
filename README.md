@@ -40,6 +40,10 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- Índice: círculo grande con las palabras de media por epígrafe, botón «Copiar índice» (Unidad 1., Unidad 2.…) y sin palabras junto a cada unidad o epígrafe. Vídeos, Índice y Anotaciones vuelven a estar desplegados por defecto.
+- Botón «Generar prompt para Claude» en cada curso (índice + palabras de media por epígrafe).
+- Tarea de Scormizar: botón para copiar las observaciones y bloque «Tarea de redacción» con su texto fijo y botón de copiar. El día de hoy del mini calendario es un círculo perfecto.
+
 - La tarea de Scormizar pone «Vídeos introducidos en el contenido:» antes de la lista de vídeos.
 - En cada curso: orden Checklist, Vídeos, Índice, Anotaciones; Vídeos, Índice y Anotaciones empiezan plegados. El código del vídeo empieza vacío (VID solo como ejemplo gris) y se quita el tema del vídeo y el formato de código de los ajustes.
 
