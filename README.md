@@ -40,6 +40,9 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Horas y palabras por epígrafe**: al crear el curso se piden las horas totales. Se trabaja sobre el 40 % de las horas a 1.200 palabras/hora; ese total se reparte a partes iguales entre unidades y, dentro de cada unidad, entre sus epígrafes (se ve en el Índice una vez importado).
+- «Código del curso» pasa a ser «Código de Innotutor» (sin ejemplo) y se quita el prefijo del formulario.
+
 - **Índice de la plataforma**: al pegarlo tal cual (unidades con «12/12 · 9h 23min», epígrafes con «words»), numera las unidades por orden, descarta Introducción/Objetivos/Diagrama/Podcast/Recuerda/Tarjetas/Autoevaluación/Quiero saber más y el bloque «To finish». Cada unidad se muestra como «Unidad N. Título» y el índice lleva arriba el máster y «Módulo N. Curso».
 - Quitado el campo «Nombre de la acción formativa» del formulario: es el nombre del curso (se copia desde la ventana de la tarea).
 

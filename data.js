@@ -65,7 +65,7 @@ function migrate(s) {
     settings: { ...b.settings, ...(s.settings || {}) },
     masters: Array.isArray(s.masters) ? s.masters : [],
     courses: (Array.isArray(s.courses) ? s.courses : []).map(c => {
-      const o = { code: '', prefix: '', words: '', deadline: '', status: 'curso', aiVideos: 0, modulo: '', top50: false, alcance: '', empresa: '', area: '', facultad: '', innotutor: '', ruta: '', accion: '', scormVideos: false, scormSoloPend: false, units: [], checklist: [], videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now(), ...c };
+      const o = { code: '', prefix: '', words: '', deadline: '', status: 'curso', aiVideos: 0, modulo: '', top50: false, alcance: '', empresa: '', area: '', facultad: '', innotutor: '', ruta: '', accion: '', horas: '', scormVideos: false, scormSoloPend: false, units: [], checklist: [], videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now(), ...c };
       o.videos = o.videos.map(v => ({ url: '', duration: '', notes: '', unitId: '', ...v, status: VIDEO_STATES.includes(v.status) ? v.status : (v.status ? 'insertado' : 'pendiente') }));
       o.checklist = o.checklist.map(k => ({ url: '', ...k }));
       return o;
@@ -193,6 +193,23 @@ function parseIndex(text) {
     cur.items.push({ id: uid('e'), num: '', title: t, level: indent >= 4 ? 3 : 2, done: false });
   }
   return units;
+}
+
+/* ---------- Reparto de palabras por horas ----------
+   Se trabaja sobre el 40 % de las horas totales, a 1.200 palabras por hora. Cada unidad recibe lo mismo
+   y se divide entre sus epígrafes (los subepígrafes de nivel 3 no cuentan). */
+const OBJ_PCT = 0.4, WORDS_PER_HOUR = 1200;
+const fmtN = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const fmtH = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
+function planTotal(horas) { const target = horas * OBJ_PCT; return { target, words: Math.round(target * WORDS_PER_HOUR) }; }
+function planHint(horas) { if (!(+horas > 0)) return 'El reparto de palabras sale del 40 % de las horas a 1.200 palabras por hora, cuando haya índice.'; const p = planTotal(+horas); return `${fmtN(horas)} h → el 40 % son ${fmtH(p.target)} h → ${fmtN(p.words)} palabras en total.`; }
+function coursePlan(c) {
+  const horas = +c.horas || 0, t = planTotal(horas), units = c.units || [];
+  const eps = units.reduce((a, u) => a + u.items.filter(i => i.level !== 3).length, 0);
+  if (!(horas > 0) || !units.length || !eps) return { ok: false, horas, ...t, eps, units: new Map() };
+  const hu = t.target / units.length, map = new Map();
+  units.forEach(u => { const n = u.items.filter(i => i.level !== 3).length; map.set(u.id, { n, h: hu, words: hu * WORDS_PER_HOUR, perH: n ? hu / n : 0, perW: n ? hu * WORDS_PER_HOUR / n : 0 }); });
+  return { ok: true, horas, ...t, eps, units: map };
 }
 
 /* ---------- Datos de ejemplo ---------- */
