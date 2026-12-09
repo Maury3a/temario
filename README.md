@@ -40,6 +40,9 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Proyecto formativo** como desplegable (INESEM, Euroinnova, Structuralia) con «＋ Crear nuevo proyecto…»: los que añadas quedan en la lista para todos los cursos. Nuevo campo Propietario.
+- La tarea de Scormizar muestra, debajo de las observaciones, todos los datos de la tarea juntos (empresa, área, facultad, Innotutor, nombre de la AF, ruta, proyecto y propietario) con botón «Copiar datos».
+
 - **Horas y palabras por epígrafe**: al crear el curso se piden las horas totales. Se trabaja sobre el 40 % de las horas a 1.200 palabras/hora; ese total se reparte a partes iguales entre unidades y, dentro de cada unidad, entre sus epígrafes (se ve en el Índice una vez importado).
 - «Código del curso» pasa a ser «Código de Innotutor» (sin ejemplo) y se quita el prefijo del formulario.
 
