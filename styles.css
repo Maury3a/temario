@@ -965,3 +965,12 @@ p.hint { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 1
 .pp-h span { font-size: 11.5px; color: var(--ink-3); }
 .pp-b { margin: 0; overflow: auto; padding: 12px 14px; border-radius: 14px; background: var(--soft-2); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; color: var(--ink-2); }
 @media (hover: none) { #ppop { display: none; } }
+
+/* ---------- Tarea Scormizar ---------- */
+.sc-grid { display: grid; grid-template-columns: minmax(0, 290px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sc-f { align-content: start; }
+.sc-out { min-height: 330px !important; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace !important; background: var(--soft-2) !important; resize: vertical; }
+.sc-t { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.sc-t summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.sc-t .fgrid { margin: 12px 0; }
+@media (max-width: 760px) { .sc-grid { grid-template-columns: 1fr; } .sc-out { min-height: 260px !important; } }

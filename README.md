@@ -40,6 +40,8 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Tarea de scormizar material**: botón en cada curso que genera el texto de Observaciones para el equipo de IT (módulo, máster, TOP 50, alcance, vídeos de la IA, indicaciones y estructura del repositorio) y lo copia. El nº de módulo, el alcance y TOP 50 se piden también al crear el curso.
+
 - **Súper prompt de auditoría** renovado: formato estricto que la web lee tarjeta a tarjeta (Quitar/Poner, Cambios, Añadir, epígrafes nuevos). «Copiar prompt» lo copia y, al pasar el ratón, lo muestra.
 
 - **Auditoría de ejemplo**: AFO0295SG (98 cambios, 8 ya marcados) viene cargada en Incidencias; se puede borrar y no vuelve a aparecer.
