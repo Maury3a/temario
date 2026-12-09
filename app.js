@@ -19,7 +19,9 @@ const stored = (() => { const raw = Store.loadLocal(); return raw ? migrate(raw)
 const seed = window.TEMARIO_SEED ? migrate(JSON.parse(JSON.stringify(window.TEMARIO_SEED))) : null;
 let S = stored && !(stored.demo && seed) ? stored : (seed || stored || demoState());
 const fresh = S !== stored;
-const ui = { fold: (() => { try { return new Set(JSON.parse(localStorage.getItem('tt.fold') || '[]')); } catch (e) { return new Set(); } })(), mvOpen: new Set(), route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, cm: 0, calView: (() => { try { const v = localStorage.getItem('tt.calview'); return ['mes', 'bisemana', 'semana'].includes(v) ? v : 'mes'; } catch (e) { return 'mes'; } })(), act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
+const saveFold = () => { try { localStorage.setItem('tt.fold', JSON.stringify([...ui.fold])); localStorage.setItem('tt.open', JSON.stringify([...ui.open])); } catch (e) { /* sin almacenamiento */ } };
+const secFolded = (cid, k) => k === 'checklist' ? ui.fold.has(cid + ':' + k) : !ui.open.has(cid + ':' + k);
+const ui = { open: (() => { try { return new Set(JSON.parse(localStorage.getItem('tt.open') || '[]')); } catch (e) { return new Set(); } })(), fold: (() => { try { return new Set(JSON.parse(localStorage.getItem('tt.fold') || '[]')); } catch (e) { return new Set(); } })(), mvOpen: new Set(), route: 'panel', param: null, tab: 'indice', keepTab: false, week: 0, cm: 0, calView: (() => { try { const v = localStorage.getItem('tt.calview'); return ['mes', 'bisemana', 'semana'].includes(v) ? v : 'mes'; } catch (e) { return 'mes'; } })(), act: 0, mini: null, shut: new Set(), vf: 'todos', vc: '', vq: '', nq: '', nc: '', upMore: false, flash: null, lastUnit: '', af: 'all', acat: '', aq: '', auFile: null, auIns: '', auTier: 'complex', incMode: 'pegar', pzText: '', pzTitle: '', pzTitleTouched: false, pendingWhere: false };
 
 const getC = id => S.courses.find(c => c.id === id);
 const getM = id => S.masters.find(m => m.id === id);
@@ -60,10 +62,7 @@ function toBin(kind, label, data, c) {
   const id = uid('b');
   Store.put('papelera/' + id, { kind, label: String(label || '').slice(0, 160), courseId: c?.id || '', courseName: c?.name || '', data: JSON.parse(JSON.stringify(data)), at: Date.now(), by: Store.me });
 }
-function suggestCode(c) {
-  const n = c.videos.length + 1;
-  return (S.settings.videoCode || '{prefijo}V{nn}').split('{prefijo}').join(c.prefix || '').split('{codigo}').join(c.code || '').split('{nn}').join(pad(n)).split('{n}').join(String(n));
-}
+const suggestCode = () => '';
 
 /* ---------- Ilustraciones ---------- */
 const ART = `<svg class="art" viewBox="0 0 460 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e2f3ed"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4de2cf"/><stop offset="1" stop-color="#0f5a44"/></linearGradient><radialGradient id="gc"><stop offset="0" stop-color="#7fe9d9" stop-opacity=".55"/><stop offset="1" stop-color="#7fe9d9" stop-opacity="0"/></radialGradient></defs><circle cx="320" cy="120" r="170" fill="url(#gc)"/><g transform="rotate(-8 265 135)"><rect x="198" y="38" width="150" height="196" rx="18" fill="#03140f" opacity=".35" transform="translate(10 12)"/><rect x="198" y="38" width="150" height="196" rx="18" fill="url(#ga)"/><path d="M216 38h114a18 18 0 0 1 18 18v20H198V56a18 18 0 0 1 18-18z" fill="#0b3b2d"/><rect x="214" y="52" width="64" height="9" rx="4.5" fill="#fff"/><rect x="286" y="52" width="24" height="9" rx="4.5" fill="#fff" opacity=".45"/>${[0, 1, 2, 3, 4].map(i => `<circle cx="219" cy="${100 + i * 26}" r="7.5" fill="${i < 3 ? '#0f7a57' : 'none'}" stroke="${i < 3 ? '#0f7a57' : '#b5d8cc'}" stroke-width="2"/>${i < 3 ? `<path d="M215.5 ${100 + i * 26}l2.6 2.6 5-5.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}<rect x="234" y="${96 + i * 26}" width="${[92, 74, 98, 66, 84][i]}" height="8" rx="4" fill="${i < 3 ? '#b7e9dd' : '#e4f1ec'}"/>`).join('')}</g><g transform="rotate(7 378 168)"><rect x="304" y="118" width="150" height="100" rx="18" fill="#03140f" opacity=".4" transform="translate(8 12)"/><rect x="304" y="118" width="150" height="100" rx="18" fill="url(#gb)"/><rect x="304.5" y="118.5" width="149" height="99" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".35"/><circle cx="379" cy="162" r="23" fill="#fff"/><path d="M372 151.5v21l18-10.5z" fill="#0b3b2d"/><rect x="320" y="198" width="118" height="5" rx="2.5" fill="#fff" opacity=".3"/><rect x="320" y="198" width="64" height="5" rx="2.5" fill="#fff"/></g><g transform="translate(150 190) rotate(-4)"><rect width="104" height="40" rx="13" fill="#03140f" opacity=".3" transform="translate(5 7)"/><rect width="104" height="40" rx="13" fill="#fff"/><circle cx="21" cy="20" r="10" fill="#0b3b2d"/><path d="M16.5 20l3 3 5.5-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="38" y="15" width="50" height="9" rx="4.5" fill="#b7e9dd"/></g><path d="M430 34c1.2 8 4.3 11.2 12 12.4-7.7 1.2-10.8 4.4-12 12.4-1.2-8-4.3-11.2-12-12.4 7.7-1.2 10.8-4.4 12-12.4z" fill="#fff"/><path d="M176 40c.8 5 2.7 7 7.5 7.8-4.8.8-6.7 2.8-7.5 7.8-.8-5-2.7-7-7.5-7.8 4.8-.8 6.7-2.8 7.5-7.8z" fill="#8fe9dc"/></svg>`;
@@ -296,14 +295,14 @@ function vCourse() {
   const c = getC(ui.param), m = getM(c.masterId), s = courseStats(c);
   const bits = [m?.name || 'Sin máster', s.fin ? 'terminado' : 'en curso', c.code, c.prefix ? 'prefijo ' + c.prefix : '', c.words ? Number(c.words).toLocaleString('es-ES') + ' palabras' : '', c.deadline ? 'entrega ' + fDate(parseYmd(c.deadline)) : ''].filter(Boolean);
   const cover = `<section class="cover rv" style="--i:0">${ART}<div class="big">${ring(s.pct, 104, 8)}<em data-count="${s.pct}" data-suf="%">${s.pct}%</em></div><div class="stats"><div><b>${s.ed}/${s.e}</b><small>Epígrafes</small></div><div><b>${s.kd}/${s.k}</b><small>Checklist</small></div><div><b>${s.vd}/${s.v}</b><small>Vídeos insertados${s.ai ? ` · ${s.ai} de la IA` : ''}</small></div><div><b>${s.n}</b><small>Notas</small></div></div><div class="acts"><button class="btn sm" data-act="edit-course" data-id="${c.id}">${icon('edit')} Editar curso</button><button class="btn sm" data-act="import" data-id="${c.id}">${icon('upload')} Importar índice</button><button class="btn sm" data-act="toggle-status" data-id="${c.id}">${icon('check')} ${s.fin ? 'Reabrir curso' : 'Marcar terminado'}</button><button class="btn sm" data-act="new-event" data-cid="${c.id}">${icon('cal')} Evento</button><button class="btn sm" data-act="scorm" data-id="${c.id}">${icon('copy')} Tarea Scormizar</button></div></section>`;
-  const secs = [['checklist', 'Checklist', `${s.kd}/${s.k}`], ['indice', 'Índice', `${s.ed}/${s.e}`], ['notas', 'Anotaciones', s.n], ['videos', 'Vídeos', s.ai ? `${s.v}+${s.ai}` : s.v]];
+  const secs = [['checklist', 'Checklist', `${s.kd}/${s.k}`], ['videos', 'Vídeos', s.ai ? `${s.v}+${s.ai}` : s.v], ['indice', 'Índice', `${s.ed}/${s.e}`], ['notas', 'Anotaciones', s.n]];
   const nav = `<nav class="cnav rv" style="--i:1" aria-label="Secciones del curso">${secs.map(([k, l, n]) => `<button data-act="cjump" data-id="sec-${k}">${l}<span>${n}</span></button>`).join('')}</nav>`;
-  const sec = (k, l, extra, html, i) => { const f = ui.fold.has(c.id + ':' + k); return `<section class="csec rv ${f ? 'fold' : ''}" style="--i:${i}" id="sec-${k}"><div class="sec-h"><h2>${l}</h2>${extra}<button class="ib tg sec-tg" data-act="fold-sec" data-id="${k}" aria-expanded="${!f}" aria-label="Plegar o desplegar ${l}" title="Plegar o desplegar">${icon('chev-d')}</button></div><div class="csec-b"><div>${html}</div></div></section>`; };
+  const sec = (k, l, extra, html, i) => { const f = secFolded(c.id, k); return `<section class="csec rv ${f ? 'fold' : ''}" style="--i:${i}" id="sec-${k}"><div class="sec-h"><h2>${l}</h2>${extra}<button class="ib tg sec-tg" data-act="fold-sec" data-id="${k}" aria-expanded="${!f}" aria-label="Plegar o desplegar ${l}" title="Plegar o desplegar">${icon('chev-d')}</button></div><div class="csec-b"><div>${html}</div></div></section>`; };
   const body = cover + nav
     + sec('checklist', 'Checklist', `<small>${s.k ? `${s.kd} de ${s.k} hechas` : 'sin tareas'}</small>`, paneCheck(c), 2)
-    + sec('indice', 'Índice', `<small>${s.e ? `${s.ed} de ${s.e} epígrafes` : 'sin índice'}</small>`, paneIndex(c), 3)
-    + sec('notas', 'Anotaciones', `<small>${plural(s.n, 'nota', 'notas')}</small>`, rightNotes(c.id, true), 4)
-    + sec('videos', 'Vídeos', `<small>${plural(s.v, 'vídeo', 'vídeos')}${s.ai ? ` + ${s.ai} de la IA` : ''}</small>`, paneVideos(c), 5);
+    + sec('videos', 'Vídeos', `<small>${plural(s.v, 'vídeo', 'vídeos')}${s.ai ? ` + ${s.ai} de la IA` : ''}</small>`, paneVideos(c), 3)
+    + sec('indice', 'Índice', `<small>${s.e ? `${s.ed} de ${s.e} epígrafes` : 'sin índice'}</small>`, paneIndex(c), 4)
+    + sec('notas', 'Anotaciones', `<small>${plural(s.n, 'nota', 'notas')}</small>`, rightNotes(c.id, true), 5);
   return { title: c.name, long: c.name.length > 32, sub: bits.join(' · '), body, right: profile(ringsCourse(c)) + upcomingSec(4, 'Próximas citas') };
 }
 const previewHTML = units => units.length ? units.map(u => `<div class="pu">Unidad ${esc(u.num)}. ${esc(u.title)}</div>${u.items.map(i => `<div class="pe ${i.level === 3 ? 'l3' : ''}">${esc(i.num)} ${esc(i.title)}</div>`).join('')}`).join('') : '<p class="tiny">Aquí verás los temas y epígrafes detectados.</p>';
@@ -335,14 +334,13 @@ const unitOptions = (c, sel) => `<option value="">Sin tema</option>` + c.units.m
 function videoRow(c, v, i) {
   const u = c.units.find(x => x.id === v.unitId);
   const link = v.url && /^https:\/\//i.test(v.url) ? `<a class="ib" href="${esc(v.url)}" target="_blank" rel="noopener" aria-label="Abrir enlace del vídeo">${icon('link')}</a>` : '';
-  return `<div class="vr li" style="--i:${i}" id="row-${v.id}"><button class="vcode" data-act="copy-code" data-id="${v.id}" title="Copiar código">${esc(v.code || '—')}</button><span class="ed" contenteditable="true" spellcheck="false" data-edit="video" data-id="${v.id}">${esc(v.title)}</span><span class="u">${u ? esc(u.num + '. ' + u.title) : '—'}</span><button class="st ${v.status}" data-act="cycle-video" data-id="${v.id}" title="Cambiar estado">${VIDEO_LABEL[v.status]}</button><span class="ra">${link}<button class="ib" data-act="edit-video" data-id="${v.id}" aria-label="Editar vídeo">${icon('edit')}</button><button class="ib" data-act="del-video" data-id="${v.id}" aria-label="Eliminar vídeo">${icon('trash')}</button></span></div>`;
+  return `<div class="vr li" style="--i:${i}" id="row-${v.id}"><button class="vcode" data-act="copy-code" data-id="${v.id}" title="Copiar código">${esc(v.code || '—')}</button><span class="ed" contenteditable="true" spellcheck="false" data-edit="video" data-id="${v.id}">${esc(v.title)}</span><button class="st ${v.status}" data-act="cycle-video" data-id="${v.id}" title="Cambiar estado">${VIDEO_LABEL[v.status]}</button><span class="ra">${link}<button class="ib" data-act="edit-video" data-id="${v.id}" aria-label="Editar vídeo">${icon('edit')}</button><button class="ib" data-act="del-video" data-id="${v.id}" aria-label="Eliminar vídeo">${icon('trash')}</button></span></div>`;
 }
 function paneVideos(c) {
-  const sel = c.units.some(u => u.id === ui.lastUnit) ? ui.lastUnit : '';
-  const add = `<div class="vadd"><input id="vc-${c.id}" value="${esc(suggestCode(c))}" aria-label="Código del vídeo"><input id="vt-${c.id}" data-enter="add-video" placeholder="Nombre del vídeo" aria-label="Nombre del vídeo"><select id="vu-${c.id}" aria-label="Tema">${unitOptions(c, sel)}</select><button class="btn pri" data-act="add-video">${icon('plus')} Añadir</button></div>`;
+  const add = `<div class="vadd"><input id="vc-${c.id}" placeholder="VID" aria-label="Código del vídeo"><input id="vt-${c.id}" data-enter="add-video" placeholder="Nombre del vídeo" aria-label="Nombre del vídeo"><button class="btn pri" data-act="add-video">${icon('plus')} Añadir</button></div>`;
   const rows = c.videos.map((v, i) => videoRow(c, v, i)).join('');
   const ai = `<div class="ai-row"><span>${icon('spark')} Vídeos dados por la IA</span><button class="ib" data-act="ai-step" data-id="-1" aria-label="Uno menos" ${c.aiVideos ? '' : 'disabled'}>${icon('minus')}</button><b>${+c.aiVideos || 0}</b><button class="ib" data-act="ai-step" data-id="1" aria-label="Uno más">${icon('plus')}</button></div>`;
-  return `<div class="vt">${ai}${add}${c.videos.length ? '<div class="vr vhead"><span>Código</span><span>Nombre</span><span>Tema</span><span>Estado</span><span></span></div>' : ''}${rows || '<p class="tiny" style="padding:10px 12px">Sin vídeos de la videoteca todavía. Escribe el código VID y el nombre, y pulsa Intro.</p>'}</div>`;
+  return `<div class="vt">${ai}${add}${c.videos.length ? '<div class="vr vhead"><span>Código</span><span>Nombre</span><span>Estado</span><span></span></div>' : ''}${rows || '<p class="tiny" style="padding:10px 12px">Sin vídeos de la videoteca todavía. Escribe el código VID y el nombre, y pulsa Intro.</p>'}</div>`;
 }
 
 /* ---------- Vista: Calendario ---------- */
@@ -537,6 +535,8 @@ function doFlash() {
   ui.flash = null;
   const el = document.getElementById('row-' + id) || document.getElementById(id);
   if (!el) return;
+  const fs = el.closest('.csec.fold');
+  if (fs) { const k = fs.id.replace('sec-', ''); if (k !== 'checklist') ui.open.add(ui.param + ':' + k); else ui.fold.delete(ui.param + ':' + k); saveFold(); fs.classList.remove('fold'); fs.querySelector('.sec-tg')?.setAttribute('aria-expanded', 'true'); }
   setTimeout(() => { el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); if (el.matches('.bub, .ncard')) return; el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1700); }, 380);
 }
 function replay(sel) { $$(sel).forEach(e => e.classList.add('again')); }
@@ -647,7 +647,7 @@ function scormText(c) {
   const l2 = `${c.top50 ? 'PROYECTO TOP 50 ' : ''}MÁSTER ${alc ? alc.toUpperCase() : '[alcance]'} - Contenido ${alc === 'LATAM' ? 'LATAM' : alc ? alc.toLowerCase() : '[alcance]'}.`;
   const l3 = ia ? (ia === 1 ? 'Viene 1 vídeo introducido por la IA' : `Vienen ${ia} vídeos introducidos por la IA`) : '';
   const ind = (S.settings.scormInd ?? SCORM_IND).trim(), est = (S.settings.scormEst ?? SCORM_EST).trim();
-  const vids = c.scormVideos ? [SCORM_NOITEMS, SCORM_SEP, ...scormVideos(c).map(v => `${v.title} —- ${v.code || '—'}`), SCORM_SEP] : [];
+  const vids = c.scormVideos ? [SCORM_NOITEMS, SCORM_SEP, 'Vídeos introducidos en el contenido:', ...scormVideos(c).map(v => `${v.title} —- ${v.code || '—'}`), SCORM_SEP] : [];
   return [[l1, l2, l3, ...vids].filter(Boolean).join('\n'), 'INDICACIONES A LA HORA DE SOLICITAR TAREA DE SCORMIZAR MATERIAL:\n\n' + ind, 'ESTRUCTURA FINAL DEL REPOSITORIO:\n\n' + est].join('\n\n');
 }
 const cpy = (id, inner) => `<span class="cpy">${inner}<button type="button" class="ib" data-act="copy-field" data-id="${id}" aria-label="Copiar" title="Copiar">${icon('copy')}</button></span>`;
@@ -699,12 +699,12 @@ function videoForm(v, cid) {
   const c = r ? r.c : (getC(cid) || (ui.route === 'curso' ? getC(ui.param) : null) || recent()[0]);
   if (!c) { toast('Crea primero un curso'); return; }
   const x = v || { code: suggestCode(c), title: '', unitId: '', status: 'pendiente', url: '', duration: '', notes: '' };
-  modal(`${xBtn}<h2>${v ? 'Editar vídeo' : 'Nuevo vídeo'}</h2><form class="form" data-form="video" data-id="${v?.id || ''}"><div class="fgrid">${v ? `<input type="hidden" name="course" value="${c.id}">` : `<label class="field full">Curso<select id="f-vcourse" name="course">${S.courses.map(o => `<option value="${o.id}" ${o.id === c.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>`}<label class="field">Código<input id="f-vcode2" name="code" value="${esc(x.code)}"></label><label class="field">Estado<select id="f-vstatus" name="status">${VIDEO_STATES.map(s => `<option value="${s}" ${s === x.status ? 'selected' : ''}>${VIDEO_LABEL[s]}</option>`).join('')}</select></label><label class="field full">Nombre<input id="f-vtitle" name="title" required value="${esc(x.title)}" autofocus></label><label class="field full">Tema<select id="f-vunit" name="unit">${unitOptions(c, x.unitId)}</select></label><label class="field">Enlace<input id="f-vurl" name="url" type="url" placeholder="https://" value="${esc(x.url)}"></label><label class="field">Duración<input id="f-vdur" name="duration" placeholder="08:30" value="${esc(x.duration)}"></label><label class="field full">Notas del vídeo<textarea id="f-vnotes" name="notes" style="min-height:80px">${esc(x.notes)}</textarea></label></div><div class="md-acts">${v ? `<button type="button" class="btn ghost danger left" data-act="del-video" data-id="${v.id}">${icon('trash')} Eliminar</button>` : ''}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${v ? 'Guardar' : 'Añadir vídeo'}</button></div></form>`);
+  modal(`${xBtn}<h2>${v ? 'Editar vídeo' : 'Nuevo vídeo'}</h2><form class="form" data-form="video" data-id="${v?.id || ''}"><div class="fgrid">${v ? `<input type="hidden" name="course" value="${c.id}">` : `<label class="field full">Curso<select id="f-vcourse" name="course">${S.courses.map(o => `<option value="${o.id}" ${o.id === c.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>`}<label class="field">Código<input id="f-vcode2" name="code" placeholder="VID" value="${esc(x.code)}"></label><label class="field">Estado<select id="f-vstatus" name="status">${VIDEO_STATES.map(s => `<option value="${s}" ${s === x.status ? 'selected' : ''}>${VIDEO_LABEL[s]}</option>`).join('')}</select></label><label class="field full">Nombre<input id="f-vtitle" name="title" required value="${esc(x.title)}" autofocus></label><label class="field">Enlace<input id="f-vurl" name="url" type="url" placeholder="https://" value="${esc(x.url)}"></label><label class="field">Duración<input id="f-vdur" name="duration" placeholder="08:30" value="${esc(x.duration)}"></label><label class="field full">Notas del vídeo<textarea id="f-vnotes" name="notes" style="min-height:80px">${esc(x.notes)}</textarea></label></div><div class="md-acts">${v ? `<button type="button" class="btn ghost danger left" data-act="del-video" data-id="${v.id}">${icon('trash')} Eliminar</button>` : ''}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${v ? 'Guardar' : 'Añadir vídeo'}</button></div></form>`);
 }
-function syncVideoForm() { const c = getC($('#f-vcourse').value); if (!c) return; $('#f-vunit').innerHTML = unitOptions(c, ''); $('#f-vcode2').value = suggestCode(c); }
+function syncVideoForm() { const c = getC($('#f-vcourse').value); if (!c) return; $('#f-vcode2').value = ''; }
 function settingsForm() {
   const p = S.profile, st = S.settings;
-  modal(`${xBtn}<h2>Ajustes</h2><p class="lead">Tu perfil, la plantilla de checklist y el formato de los códigos de vídeo.</p><form class="form" data-form="settings"><div class="ph"><span class="avatar-sm" id="f-ph">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span><label class="btn sm">${icon('upload')} Subir foto<input type="file" id="f-photo" accept="image/*" hidden></label>${p.photo ? '<button type="button" class="btn sm ghost" data-act="rm-photo">Quitar</button>' : ''}</div><div class="fgrid"><label class="field">Nombre<input id="f-pname" name="name" value="${esc(p.name)}"></label><label class="field">Rol<input id="f-prole" name="role" value="${esc(p.role)}"></label><label class="field">Nombre de la app<input id="f-papp" name="app" value="${esc(p.app)}"></label><label class="field">Código de vídeo<input id="f-vcode" name="videoCode" value="${esc(st.videoCode)}"><span class="hint">{prefijo}, {codigo}, {nn} (01, 02…) o {n}</span></label><label class="field full">Plantilla de checklist para cursos nuevos<textarea id="f-ckl" name="checklist">${esc(st.checklist.join('\n'))}</textarea><span class="hint">Una tarea por línea.</span></label></div><label class="switch"><input type="checkbox" id="f-intro" name="intro" ${st.intro ? 'checked' : ''}> Animación de entrada al abrir la web</label><div class="md-acts"><button type="button" class="btn ghost left" data-act="bin">${icon('bin')} Papelera</button><button class="btn pri">Guardar</button></div></form>`);
+  modal(`${xBtn}<h2>Ajustes</h2><p class="lead">Tu perfil, la plantilla de checklist y la animación de entrada.</p><form class="form" data-form="settings"><div class="ph"><span class="avatar-sm" id="f-ph">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span><label class="btn sm">${icon('upload')} Subir foto<input type="file" id="f-photo" accept="image/*" hidden></label>${p.photo ? '<button type="button" class="btn sm ghost" data-act="rm-photo">Quitar</button>' : ''}</div><div class="fgrid"><label class="field">Nombre<input id="f-pname" name="name" value="${esc(p.name)}"></label><label class="field">Rol<input id="f-prole" name="role" value="${esc(p.role)}"></label><label class="field">Nombre de la app<input id="f-papp" name="app" value="${esc(p.app)}"></label><label class="field full">Plantilla de checklist para cursos nuevos<textarea id="f-ckl" name="checklist">${esc(st.checklist.join('\n'))}</textarea><span class="hint">Una tarea por línea.</span></label></div><label class="switch"><input type="checkbox" id="f-intro" name="intro" ${st.intro ? 'checked' : ''}> Animación de entrada al abrir la web</label><div class="md-acts"><button type="button" class="btn ghost left" data-act="bin">${icon('bin')} Papelera</button><button class="btn pri">Guardar</button></div></form>`);
 }
 function syncForm() {
   const on = Store.mode === 'github' && Store.token && !Store.tokenBad;
@@ -856,7 +856,6 @@ const FORMS = {
   },
   settings(f, d) {
     Object.assign(S.profile, { name: d.get('name').trim() || 'Sin nombre', role: d.get('role').trim(), app: d.get('app').trim() || 'Temario' });
-    S.settings.videoCode = d.get('videoCode').trim() || '{prefijo}V{nn}';
     S.settings.checklist = d.get('checklist').split('\n').map(s => s.trim()).filter(Boolean);
     S.settings.intro = !!d.get('intro');
     closeModal(); commit(); toast('Ajustes guardados');
@@ -967,14 +966,14 @@ const ACTS = {
   },
   tab: (t, id) => { ui.tab = id; draw(false); $('#pane')?.classList.add('pop'); },
   'fold-sec': (t, k) => {
-    const key = ui.param + ':' + k, sec = document.getElementById('sec-' + k);
-    if (ui.fold.has(key)) ui.fold.delete(key); else ui.fold.add(key);
-    sec?.classList.toggle('fold', ui.fold.has(key)); t.setAttribute('aria-expanded', String(!ui.fold.has(key)));
-    try { localStorage.setItem('tt.fold', JSON.stringify([...ui.fold])); } catch (e) { /* sin almacenamiento */ }
+    const key = ui.param + ':' + k, sec = document.getElementById('sec-' + k), set = k === 'checklist' ? ui.fold : ui.open;
+    if (set.has(key)) set.delete(key); else set.add(key);
+    const f = secFolded(ui.param, k); sec?.classList.toggle('fold', f); t.setAttribute('aria-expanded', String(!f)); saveFold();
   },
   cjump: (t, id) => {
     const key = ui.param + ':' + id.replace('sec-', '');
-    if (ui.fold.has(key)) { ui.fold.delete(key); document.getElementById(id)?.classList.remove('fold'); document.querySelector(`#${id} .sec-tg`)?.setAttribute('aria-expanded', 'true'); try { localStorage.setItem('tt.fold', JSON.stringify([...ui.fold])); } catch (e) { /* sin almacenamiento */ } }
+    const k0 = id.replace('sec-', '');
+    if (secFolded(ui.param, k0)) { (k0 === 'checklist' ? ui.fold : ui.open)[k0 === 'checklist' ? 'delete' : 'add'](key); document.getElementById(id)?.classList.remove('fold'); document.querySelector(`#${id} .sec-tg`)?.setAttribute('aria-expanded', 'true'); saveFold(); }
     const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); },
   'toggle-unit': (t, id) => {
     if (ui.shut.has(id)) ui.shut.delete(id); else ui.shut.add(id);
@@ -1024,8 +1023,7 @@ const ACTS = {
   'add-video': () => {
     const c = getC(ui.param), ti = $(`#vt-${c.id}`), title = ti.value.trim();
     if (!title) { ti.focus(); return; }
-    ui.lastUnit = $(`#vu-${c.id}`).value;
-    const v = { id: uid('v'), code: $(`#vc-${c.id}`).value.trim(), title, unitId: ui.lastUnit, status: 'pendiente', url: '', duration: '', notes: '' };
+    const v = { id: uid('v'), code: $(`#vc-${c.id}`).value.trim(), title, unitId: '', status: 'pendiente', url: '', duration: '', notes: '' };
     c.videos.push(v); touch(c); ui.flash = v.id; commit();
     $(`#vt-${c.id}`)?.focus();
   },

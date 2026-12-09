@@ -428,7 +428,7 @@ textarea.big:focus, .field input:focus, .field select:focus, .field textarea:foc
 
 /* Vídeos */
 .vt { background: var(--card); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.vr { display: grid; grid-template-columns: 128px minmax(0, 1fr) minmax(0, 190px) 100px 112px; gap: 12px; align-items: center; padding: 10px 12px; background: var(--surface); border-radius: 14px; }
+.vr { display: grid; grid-template-columns: 128px minmax(0, 1fr) 100px 112px; gap: 12px; align-items: center; padding: 10px 12px; background: var(--surface); border-radius: 14px; }
 .vr .ed { font-size: 15px; }
 .vr .u { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vr .ra { display: flex; gap: 2px; justify-content: flex-end; }
@@ -440,7 +440,7 @@ textarea.big:focus, .field input:focus, .field select:focus, .field textarea:foc
 .st:active { transform: scale(.93); }
 .st.pendiente { background: transparent; border: 1.5px dashed var(--bar); color: var(--ink-2); }
 .st.insertado { background: var(--mint); color: var(--mint-ink); }
-.vadd { display: grid; grid-template-columns: minmax(7em, 10em) minmax(0, 1fr) minmax(0, 12em) auto; gap: 8px; padding: 6px 6px 4px; }
+.vadd { display: grid; grid-template-columns: minmax(7em, 10em) minmax(0, 1fr) auto; gap: 8px; padding: 6px 6px 4px; }
 .vadd input, .vadd select, .fsel, .search-in { height: 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); padding: 0 16px; font-size: 16px; outline: 0; }
 .vadd input:focus, .vadd select:focus, .fsel:focus, .search-in:focus { border-color: var(--forest); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -807,10 +807,10 @@ textarea.big:focus, .field input:focus, .field select:focus, .field textarea:foc
   .cover .art { display: none; }
   .u-h { gap: 8px; }
   .vr { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .vr .u, .vr.vhead { display: none; }
+  .vr.vhead { display: none; }
   .vr .ra { grid-column: 3; }
   .vr .st { grid-column: 2; justify-self: start; }
-  .vadd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .vadd { grid-template-columns: minmax(0, 1fr); }
   .vadd input[id^=vt], .vadd .btn { grid-column: 1 / -1; }
   .fgrid { grid-template-columns: minmax(0, 1fr); }
   .act { grid-template-columns: minmax(0, 1fr); height: auto; }

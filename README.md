@@ -40,6 +40,9 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- La tarea de Scormizar pone «Vídeos introducidos en el contenido:» antes de la lista de vídeos.
+- En cada curso: orden Checklist, Vídeos, Índice, Anotaciones; Vídeos, Índice y Anotaciones empiezan plegados. El código del vídeo empieza vacío (VID solo como ejemplo gris) y se quita el tema del vídeo y el formato de código de los ajustes.
+
 - **Proyecto formativo** como desplegable (INESEM, Euroinnova, Structuralia) con «＋ Crear nuevo proyecto…»: los que añadas quedan en la lista para todos los cursos. Nuevo campo Propietario.
 - La tarea de Scormizar muestra, debajo de las observaciones, todos los datos de la tarea juntos (empresa, área, facultad, Innotutor, nombre de la AF, ruta, proyecto y propietario) con botón «Copiar datos».
 
