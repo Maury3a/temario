@@ -983,3 +983,9 @@ p.hint { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 1
 .csec-b > div { overflow: hidden; min-height: 0; padding: 4px; margin: -4px; }
 .csec.fold { gap: 0; }
 .csec.fold .csec-b > div { padding: 0; margin: 0; }
+
+.fg-h { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 18px; letter-spacing: .02em; margin: 6px 0 -4px; }
+.md > .fg-h { margin: 14px 0 10px; }
+.sc-top { margin-bottom: 8px; }
+.cpy { display: flex; gap: 6px; align-items: center; }
+.cpy > :first-child { flex: 1; min-width: 0; }

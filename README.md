@@ -40,6 +40,8 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Campos completos de la tarea de scormizar**: empresa vinculada, área, facultad, código de Innotutor, ruta y nombre de la acción formativa se piden al crear el curso, y en la ventana de la tarea cada uno tiene su botón de copiar. El proyecto formativo y el propietario van a mano.
+
 - **Vídeos en la tarea de scormizar**: opción «Los vídeos los meto yo en la tarea», que pone bajo «No solicitar tarea de rellenar items» la lista del apartado Vídeos del curso («Nombre —- CÓDIGO») entre separadores.
 - **Secciones del curso plegables** (Checklist, Índice, Anotaciones, Vídeos) con un botón a la derecha; se recuerda lo que dejas plegado.
 
