@@ -40,6 +40,9 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Índice de la plataforma**: al pegarlo tal cual (unidades con «12/12 · 9h 23min», epígrafes con «words»), numera las unidades por orden, descarta Introducción/Objetivos/Diagrama/Podcast/Recuerda/Tarjetas/Autoevaluación/Quiero saber más y el bloque «To finish». Cada unidad se muestra como «Unidad N. Título» y el índice lleva arriba el máster y «Módulo N. Curso».
+- Quitado el campo «Nombre de la acción formativa» del formulario: es el nombre del curso (se copia desde la ventana de la tarea).
+
 - **Campos completos de la tarea de scormizar**: empresa vinculada, área, facultad, código de Innotutor, ruta y nombre de la acción formativa se piden al crear el curso, y en la ventana de la tarea cada uno tiene su botón de copiar. El proyecto formativo y el propietario van a mano.
 
 - **Vídeos en la tarea de scormizar**: opción «Los vídeos los meto yo en la tarea», que pone bajo «No solicitar tarea de rellenar items» la lista del apartado Vídeos del curso («Nombre —- CÓDIGO») entre separadores.

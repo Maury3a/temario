@@ -127,7 +127,40 @@ function cleanTitle(t) {
     .trim();
 }
 
+/* Índice copiado de la plataforma (EducaLLM): cada unidad es una línea «Título12/12 · 9h 23min»,
+   y sus epígrafes son los enlaces con «1h 49min · 2,168 words». Introducción, Objetivos, Diagrama,
+   Podcast, Recuerda, Tarjetas, Autoevaluación y Quiero saber más no cuentan como epígrafes.
+   El bloque final («To finish» / «Para finalizar») no es una unidad. Las unidades se numeran por orden. */
+function parseEduca(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  const unitHead = /^(.+?)\s*(\d+)\s*\/\s*(\d+)\s*(?:·\s*(?:\d+\s*h\s*)?(?:\d+\s*min)?)?\s*$/i;
+  const epiRe = /^(.*?)\s*(?:(\d+)\s*h\s*)?(\d+)\s*min\s*·\s*([\d.,]+)\s*words?\s*$/i;
+  const finalRe = /^(to finish|to finalize|para finalizar|para terminar)$/i;
+  const link = /^\[([\s\S]*)\]\((?:https?:)[^)]*\)\s*$/;
+  const units = []; let cur = null, ok = false;
+  for (const raw of lines) {
+    const m = raw.match(link), t = (m ? m[1] : raw).trim();
+    if (!m) {
+      const h = t.match(unitHead);
+      if (h && !/words?$/i.test(t)) {
+        const title = h[1].replace(/\s+/g, ' ').trim();
+        if (finalRe.test(title)) { cur = null; continue; }
+        cur = { id: uid('u'), num: String(units.length + 1), title, items: [] }; units.push(cur); continue;
+      }
+    }
+    const e = t.match(epiRe);
+    if (e && cur) {
+      ok = true;
+      const words = +e[4].replace(/[.,]/g, ''), min = (+e[2] || 0) * 60 + +e[3];
+      cur.items.push({ id: uid('e'), num: `${cur.num}.${cur.items.length + 1}`, title: e[1].replace(/\s+/g, ' ').trim(), level: 2, done: false, words, min });
+    }
+  }
+  return ok && units.length ? units : null;
+}
+
 function parseIndex(text) {
+  const educa = parseEduca(text);
+  if (educa) return educa;
   const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/\t/g, '    '));
   const unitRe = /^(?:tema|unidad(?:\s+did[aá]ctica)?|udi|u\.?\s?d\.?|m[oó]dulo|bloque|cap[ií]tulo|lecci[oó]n|parte)\s*(\d+|[IVXLC]+)\b\s*[.:\-–—)]*\s*(.*)$/i;
   const numRe = /^(\d{1,2}(?:\.\d{1,2})*)\.?\s*[)\-–—:]?\s+(.+)$/;
