@@ -57,6 +57,7 @@ function blankState() {
   };
 }
 
+const normTask = e => ({ courseId: '', date: '', start: '', end: '', done: false, doneAt: 0, assignee: '', section: 'Tareas nuevas', desc: '', subs: [], comments: [], liked: false, created: 0, ...e });
 function migrate(s) {
   const b = blankState();
   return {
@@ -70,7 +71,7 @@ function migrate(s) {
       o.checklist = o.checklist.map(k => ({ url: '', ...k }));
       return o;
     }),
-    events: Array.isArray(s.events) ? s.events : [],
+    events: Array.isArray(s.events) ? s.events.map(normTask) : [],
     log: Array.isArray(s.log) ? s.log : []
   };
 }

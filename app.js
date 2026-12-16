@@ -110,14 +110,14 @@ function emptyStart() {
 }
 function upcoming() {
   const today = ymd();
-  const ev = S.events.filter(e => e.date >= today).map(e => ({ kind: 'ev', id: e.id, date: e.date, time: `${e.start}–${e.end}`, title: e.title, cid: e.courseId, sort: e.date + e.start }));
+  const ev = S.events.filter(e => e.date && e.date >= today && !e.done).map(e => ({ kind: 'ev', id: e.id, date: e.date, time: evTime(e), title: e.title, cid: e.courseId, sort: e.date + (e.start || '00:00') }));
   const dl = S.courses.filter(c => c.deadline && c.deadline >= today).map(c => ({ kind: 'dl', id: c.id, date: c.deadline, time: 'entrega', title: c.name, cid: c.id, sort: c.deadline + '99' }));
   return [...ev, ...dl].sort((a, b) => a.sort < b.sort ? -1 : 1);
 }
 function upItem(u, i) {
   const c = getC(u.cid), d = parseYmd(u.date), diff = dayDiff(d, new Date());
   const when = diff === 0 ? 'Hoy' : diff === 1 ? 'Mañana' : cap(fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, ''));
-  const act = u.kind === 'ev' ? `data-act="edit-event" data-id="${u.id}"` : `data-go="curso-${u.id}"`;
+  const act = u.kind === 'ev' ? `data-act="open-task" data-id="${u.id}"` : `data-go="curso-${u.id}"`;
   return `<button class="up-i li ${tone(u.cid || u.id)}" style="--i:${i}" ${act}><span class="badge">${esc((c ? shortName(c) : initials(u.title)).slice(0, 3).toUpperCase())}</span><span><b>${u.kind === 'dl' ? 'Entrega · ' : ''}${esc(u.title)}</b><small>${esc(when)} · ${esc(u.time)}</small></span></button>`;
 }
 function upcomingSec(n, title) {
@@ -125,15 +125,16 @@ function upcomingSec(n, title) {
   return `<section class="rsec rv" style="--i:2"><div class="sec-h"><h2>${title}</h2></div><p class="sub2">${list.length ? plural(list.length, 'cita próxima', 'citas próximas') : 'Nada programado'}</p><div class="up">${shown.map(upItem).join('')}</div>${list.length > n ? `<button class="btn ghost sm" data-act="up-more" style="align-self:center;margin-top:8px">${ui.upMore ? 'Ver menos' : 'Ver más'} ${icon('chev-d')}</button>` : ''}</section>`;
 }
 function todaySec() {
-  const k = ymd(), evs = S.events.filter(e => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start));
+  const k = ymd(), all = S.events.filter(e => e.date === k).sort((a, b) => evMin(a) - evMin(b)), evs = all.filter(e => e.start), free = all.filter(e => !e.start);
   let h0 = 9, h1 = 19;
-  evs.forEach(e => { h0 = Math.min(h0, Math.floor(toMin(e.start) / 60)); h1 = Math.max(h1, Math.ceil(toMin(e.end) / 60)); });
+  evs.forEach(e => { h0 = Math.min(h0, Math.floor(toMin(e.start) / 60)); h1 = Math.max(h1, Math.ceil(toMin(e.end || e.start) / 60)); });
   const span = (h1 - h0) * 60;
   const hours = Array.from({ length: h1 - h0 + 1 }, (_, i) => `<div class="tl-h" style="top:${(i / (h1 - h0) * 100).toFixed(2)}%"><span>${pad(h0 + i)}:00</span></div>`).join('');
-  const blocks = evs.map((e, i) => { const a = toMin(e.start) - h0 * 60, b = toMin(e.end) - h0 * 60; return `<button class="tl-ev ${tone(e.courseId || e.id)}" style="top:${(a / span * 100).toFixed(2)}%;height:max(44px, ${((b - a) / span * 100).toFixed(2)}%);--i:${i}" data-act="edit-event" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(e.start)}–${esc(e.end)}</small></button>`; }).join('');
+  const blocks = evs.map((e, i) => { const a = toMin(e.start) - h0 * 60, b = toMin(e.end || e.start) - h0 * 60; return `<button class="tl-ev ${tone(e.courseId || e.id)} ${e.done ? 'done' : ''}" style="top:${(a / span * 100).toFixed(2)}%;height:max(44px, ${((b - a) / span * 100).toFixed(2)}%);--i:${i}" data-act="open-task" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(evTime(e))}</small></button>`; }).join('');
+  const freeL = free.length ? `<div class="tl-free">${free.map(e => taskChip(e)).join('')}</div>` : '';
   const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes() - h0 * 60;
   const now = nowM >= 0 && nowM <= span ? `<div class="tl-now" style="top:${(nowM / span * 100).toFixed(2)}%"></div>` : '';
-  return `<section class="rsec rv" style="--i:1"><div class="sec-h"><h2>Hoy</h2><span class="end"><button class="rb" data-go="calendario" aria-label="Abrir calendario">${icon('cal')}</button></span></div><p class="sub2">${cap(fmt(n, { weekday: 'long', day: 'numeric', month: 'long' }))}${evs.length ? ' · ' + plural(evs.length, 'evento', 'eventos') : ' · sin eventos'} <button class="btn ghost sm" data-act="new-event" data-date="${k}">${icon('plus')} Añadir</button></p><div class="tl">${hours}${blocks}${now}</div></section>`;
+  return `<section class="rsec rv" style="--i:1"><div class="sec-h"><h2>Hoy</h2><span class="end"><button class="rb" data-go="calendario" aria-label="Abrir calendario">${icon('cal')}</button></span></div><p class="sub2">${cap(fmt(n, { weekday: 'long', day: 'numeric', month: 'long' }))}${all.length ? ' · ' + plural(all.length, 'tarea', 'tareas') : ' · sin tareas'} <button class="btn ghost sm" data-act="new-task" data-date="${k}">${icon('plus')} Añadir</button></p>${freeL}<div class="tl">${hours}${blocks}${now}</div></section>`;
 }
 const rightHome = () => miniCal({ home: true }) + profile(ringsAll()) + upcomingSec(3, 'Próximas citas');
 const rightDefault = (today = false) => profile(ringsAll()) + (today ? todaySec() : upcomingSec(5, 'Próximas citas'));
@@ -294,7 +295,7 @@ function rightNotes(courseId, inMain = false) {
 function vCourse() {
   const c = getC(ui.param), m = getM(c.masterId), s = courseStats(c);
   const bits = [m?.name || 'Sin máster', s.fin ? 'terminado' : 'en curso', c.code, c.prefix ? 'prefijo ' + c.prefix : '', c.words ? Number(c.words).toLocaleString('es-ES') + ' palabras' : '', c.deadline ? 'entrega ' + fDate(parseYmd(c.deadline)) : ''].filter(Boolean);
-  const cover = `<section class="cover rv" style="--i:0">${ART}<div class="big">${ring(s.pct, 104, 8)}<em data-count="${s.pct}" data-suf="%">${s.pct}%</em></div><div class="stats"><div><b>${s.ed}/${s.e}</b><small>Epígrafes</small></div><div><b>${s.kd}/${s.k}</b><small>Checklist</small></div><div><b>${s.vd}/${s.v}</b><small>Vídeos insertados${s.ai ? ` · ${s.ai} de la IA` : ''}</small></div><div><b>${s.n}</b><small>Notas</small></div></div><div class="acts"><label class="dl-in">Entrega<input type="date" id="c-dl" data-id="${c.id}" value="${esc(c.deadline || '')}" aria-label="Fecha de entrega del curso"></label><button class="btn sm" data-act="edit-course" data-id="${c.id}">${icon('edit')} Editar curso</button><button class="btn sm" data-act="import" data-id="${c.id}">${icon('upload')} Importar índice</button><button class="btn sm" data-act="toggle-status" data-id="${c.id}">${icon('check')} ${s.fin ? 'Reabrir curso' : 'Marcar terminado'}</button><button class="btn sm" data-act="new-event" data-cid="${c.id}">${icon('cal')} Evento</button><button class="btn sm" data-act="scorm" data-id="${c.id}">${icon('copy')} Tarea Scormizar</button><button class="btn sm" data-act="claude-prompt" data-id="${c.id}">${icon('spark')} Generar prompt para Claude</button></div></section>`;
+  const cover = `<section class="cover rv" style="--i:0">${ART}<div class="big">${ring(s.pct, 104, 8)}<em data-count="${s.pct}" data-suf="%">${s.pct}%</em></div><div class="stats"><div><b>${s.ed}/${s.e}</b><small>Epígrafes</small></div><div><b>${s.kd}/${s.k}</b><small>Checklist</small></div><div><b>${s.vd}/${s.v}</b><small>Vídeos insertados${s.ai ? ` · ${s.ai} de la IA` : ''}</small></div><div><b>${s.n}</b><small>Notas</small></div></div><div class="acts"><label class="dl-in">Entrega<input type="date" id="c-dl" data-id="${c.id}" value="${esc(c.deadline || '')}" aria-label="Fecha de entrega del curso"></label><button class="btn sm" data-act="edit-course" data-id="${c.id}">${icon('edit')} Editar curso</button><button class="btn sm" data-act="import" data-id="${c.id}">${icon('upload')} Importar índice</button><button class="btn sm" data-act="toggle-status" data-id="${c.id}">${icon('check')} ${s.fin ? 'Reabrir curso' : 'Marcar terminado'}</button><button class="btn sm" data-act="new-task" data-cid="${c.id}">${icon('cal')} Tarea</button><button class="btn sm" data-act="scorm" data-id="${c.id}">${icon('copy')} Tarea Scormizar</button><button class="btn sm" data-act="claude-prompt" data-id="${c.id}">${icon('spark')} Generar prompt para Claude</button></div></section>`;
   const secs = [['checklist', 'Checklist', `${s.kd}/${s.k}`], ['videos', 'Vídeos', s.ai ? `${s.v}+${s.ai}` : s.v], ['indice', 'Índice', `${s.ed}/${s.e}`], ['notas', 'Anotaciones', s.n]];
   const nav = `<nav class="cnav rv" style="--i:1" aria-label="Secciones del curso">${secs.map(([k, l, n]) => `<button data-act="cjump" data-id="sec-${k}">${l}<span>${n}</span></button>`).join('')}</nav>`;
   const sec = (k, l, extra, html, i) => { const f = secFolded(c.id, k); return `<section class="csec rv ${f ? 'fold' : ''}" style="--i:${i}" id="sec-${k}"><div class="sec-h"><h2>${l}</h2>${extra}<button class="ib tg sec-tg" data-act="fold-sec" data-id="${k}" aria-expanded="${!f}" aria-label="Plegar o desplegar ${l}" title="Plegar o desplegar">${icon('chev-d')}</button></div><div class="csec-b"><div>${html}</div></div></section>`; };
@@ -356,7 +357,28 @@ function paneVideos(c) {
 
 /* ---------- Vista: Calendario ---------- */
 function weekStart(off) { const t = new Date(); t.setHours(0, 0, 0, 0); return addDays(t, -((t.getDay() + 6) % 7) + off * 7); }
-const CAL_VIEWS = [['mes', 'Mensual'], ['bisemana', 'Bisemanal'], ['semana', 'Semanal']];
+const CAL_VIEWS = [['mes', 'Mes'], ['bisemana', 'Quincena'], ['semana', 'Semana']];
+const SECTIONS = ['Tareas nuevas', 'En curso', 'En revisión', 'Hecho'];
+const evMin = e => e.start ? toMin(e.start) : -1;
+const evTime = e => e.start ? `${e.start}–${e.end || e.start}` : 'todo el día';
+const calOpt = (() => { const d = { showDone: true, showDl: true, color: 'curso' }; try { return { ...d, ...JSON.parse(localStorage.getItem('tt.calopt') || '{}') }; } catch (e) { return d; } })();
+const saveOpt = () => { try { localStorage.setItem('tt.calopt', JSON.stringify(calOpt)); } catch (e) { /* sin almacenamiento */ } };
+Object.assign(ui, { cf: { course: '', status: 'all', who: '' }, cq: '', pop: null, tpId: null, tpDraft: null, tpMore: false });
+const taskVis = e => {
+  const f = ui.cf;
+  if (!calOpt.showDone && e.done) return false;
+  if (f.course && e.courseId !== f.course) return false;
+  if (f.status === 'open' && e.done) return false;
+  if (f.status === 'done' && !e.done) return false;
+  if (f.who && (e.assignee || '') !== f.who) return false;
+  if (ui.cq && !`${e.title} ${e.desc || ''}`.toLowerCase().includes(ui.cq.toLowerCase())) return false;
+  return true;
+};
+const tasksOn = k => S.events.filter(e => e.date === k && taskVis(e)).sort((a, b) => evMin(a) - evMin(b) || a.title.localeCompare(b.title, 'es'));
+const undated = () => S.events.filter(e => !e.date && taskVis(e));
+const ecol = e => tone(calOpt.color === 'seccion' ? e.section : (e.courseId || e.id));
+const ck = e => `<span class="mck" data-act="toggle-task" data-id="${e.id}" role="checkbox" aria-checked="${!!e.done}" aria-label="Marcar tarea como finalizada">${icon('tick')}</span>`;
+const taskChip = (e, cls = 'mev') => `<div class="${cls} ${ecol(e)} ${e.done ? 'done' : ''}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}" title="${esc(e.title)} · ${esc(evTime(e))}">${ck(e)}${e.start ? `<i>${esc(e.start)}</i>` : ''}<span class="mt">${esc(e.title)}</span></div>`;
 const monthBase = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + ui.cm, 1); };
 const weeksFrom = d => Math.round((addDays(d, -((d.getDay() + 6) % 7)) - weekStart(0)) / 6048e5);
 function calFocus(d) { const t = new Date(); ui.cm = (d.getFullYear() - t.getFullYear()) * 12 + d.getMonth() - t.getMonth(); ui.week = weeksFrom(d); ui.mini = null; }
@@ -365,14 +387,14 @@ function monthLike(start, nWeeks, month, maxEv) {
   const head = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => `<span>${x}</span>`).join('');
   const cells = Array.from({ length: nWeeks * 7 }, (_, i) => {
     const d = addDays(start, i), k = ymd(d);
-    const evs = S.events.filter(e => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start));
-    const dls = S.courses.filter(c => c.deadline === k);
-    const chips = evs.slice(0, maxEv).map(e => `<button class="mev ${tone(e.courseId || e.id)}" draggable="true" data-drag="ev:${e.id}" data-act="edit-event" data-id="${e.id}" title="${esc(e.title)} · ${esc(e.start)}–${esc(e.end)}"><i>${esc(e.start)}</i>${esc(e.title)}</button>`).join('');
+    const evs = tasksOn(k);
+    const dls = calOpt.showDl ? S.courses.filter(c => c.deadline === k) : [];
+    const chips = evs.slice(0, maxEv).map(e => taskChip(e)).join('');
     const more = evs.length > maxEv ? `<button class="mmore" data-act="mc-day" data-id="${k}">+${evs.length - maxEv} más</button>` : '';
     const dl = dls.map(c => `<button class="mdl" draggable="true" data-drag="dl:${c.id}" data-go="curso-${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)">Entrega ${esc(shortName(c))}</button>`).join('');
     const out = month != null && d.getMonth() !== month;
     const mn = d.getDate() === 1 ? `${d.getDate()} ${fmt(d, { month: 'short' }).replace('.', '')}` : d.getDate();
-    return `<div class="mc ${out ? 'out' : ''} ${k === tk ? 'today' : ''}" data-act="new-event" data-date="${k}"><span class="mn">${mn}</span>${dl}${chips}${more}</div>`;
+    return `<div class="mc ${out ? 'out' : ''} ${k === tk ? 'today' : ''}" data-act="new-task" data-date="${k}"><span class="mn">${mn}</span>${dl}${chips}${more}</div>`;
   }).join('');
   return `<div class="mg rv" style="--i:1"><div class="mg-h">${head}</div><div class="mg-b" style="--rows:${nWeeks}">${cells}</div></div>`;
 }
@@ -382,19 +404,19 @@ function vCal() {
   if (v === 'semana') {
     const ws = weekStart(ui.week), days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
     label = `${fShort(days[0])} – ${fShort(days[6])} ${days[6].getFullYear()}`; k0 = ymd(days[0]); k1 = ymd(days[6]); per = 'esta semana';
-    const head = days.map(d => { const k = ymd(d), dls = S.courses.filter(c => c.deadline === k); return `<div class="${k === tk ? 'today' : ''}"><small>${fmt(d, { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b>${dls.map(c => `<a class="dl" href="#curso-${c.id}" draggable="true" data-drag="dl:${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)">Entrega ${esc(shortName(c))}</a>`).join('')}</div>`; }).join('');
+    const head = days.map(d => { const k = ymd(d), dls = calOpt.showDl ? S.courses.filter(c => c.deadline === k) : [], free = tasksOn(k).filter(e => !e.start); return `<div class="${k === tk ? 'today' : ''}" data-date="${k}"><small>${fmt(d, { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b>${dls.map(c => `<a class="dl" href="#curso-${c.id}" draggable="true" data-drag="dl:${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)">Entrega ${esc(shortName(c))}</a>`).join('')}${free.length ? `<span class="ad">${free.map(e => taskChip(e)).join('')}</span>` : ''}</div>`; }).join('');
     const hours = Array.from({ length: H1 - H0 }, (_, i) => `<div>${pad(H0 + i)}:00</div>`).join('');
     let ei = 0;
     const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes();
     const cols = days.map(d => {
-      const k = ymd(d), evs = S.events.filter(e => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start));
+      const k = ymd(d), evs = tasksOn(k).filter(e => e.start);
       const lanes = [], lane = new Map();
-      evs.forEach(e => { let l = lanes.findIndex(end => end <= toMin(e.start)); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(e.end); lane.set(e.id, l); });
+      evs.forEach(e => { let l = lanes.findIndex(end => end <= toMin(e.start)); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(e.end || e.start); lane.set(e.id, l); });
       const w = Math.max(1, lanes.length);
       const blocks = evs.map(e => {
-        const a = Math.min(Math.max(toMin(e.start), H0 * 60), H1 * 60 - 30), b = Math.min(Math.max(toMin(e.end), a + 30), H1 * 60);
+        const a = Math.min(Math.max(toMin(e.start), H0 * 60), H1 * 60 - 30), b = Math.min(Math.max(toMin(e.end || e.start), a + 30), H1 * 60);
         const top = (a - H0 * 60) / 60 * HH, h = Math.max((b - a) / 60 * HH - 4, 30), c = getC(e.courseId);
-        return `<button class="ev ${tone(e.courseId || e.id)}" draggable="true" data-drag="ev:${e.id}" style="top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="edit-event" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(e.start)}–${esc(e.end)}${c ? ' · ' + esc(shortName(c)) : ''}</small></button>`;
+        return `<div class="ev ${ecol(e)} ${e.done ? 'done' : ''}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" style="top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="open-task" data-id="${e.id}">${ck(e)}<b>${esc(e.title)}</b><small>${esc(evTime(e))}${c ? ' · ' + esc(shortName(c)) : ''}</small></div>`;
       }).join('');
       const now = k === tk && nowM >= H0 * 60 && nowM <= H1 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * HH}px"></div>` : '';
       return `<div class="dcol" data-date="${k}">${blocks}${now}</div>`;
@@ -412,18 +434,24 @@ function vCal() {
   }
   const prevL = v === 'mes' ? 'Mes anterior' : v === 'bisemana' ? 'Quincena anterior' : 'Semana anterior', nextL = v === 'mes' ? 'Mes siguiente' : v === 'bisemana' ? 'Quincena siguiente' : 'Semana siguiente';
   const seg = `<span class="seg-mini" role="group" aria-label="Vista del calendario">${CAL_VIEWS.map(([id, t]) => `<button class="${v === id ? 'on' : ''}" data-act="cal-view" data-id="${id}" aria-pressed="${v === id}">${t}</button>`).join('')}</span>`;
-  const bar = `<div class="wk-bar rv" style="--i:0"><button class="ib" data-act="week" data-id="-1" aria-label="${prevL}">${icon('chev-l')}</button><button class="btn sm ghost" data-act="week" data-id="0">Hoy</button><button class="ib" data-act="week" data-id="1" aria-label="${nextL}">${icon('chev-r')}</button><b>${label}</b><span class="end">${seg}<button class="btn sm pri" data-act="new-event">${icon('plus')} Evento</button></span></div>`;
-  const nEv = S.events.filter(e => e.date >= k0 && e.date <= k1).length;
-  return { title: 'Mi calendario', cta: `<button class="btn mint" data-act="new-event">${icon('plus')} Nuevo evento</button>`, sub: `${cap(fDate(new Date()))} · ${plural(nEv, 'evento', 'eventos')} ${per}`, body: demoBar() + bar + grid, right: profile() + (v === 'mes' ? '' : miniCal()) + upcomingSec(4, 'Próximas citas') };
+  const nUnd = undated().length, fOn = ui.cf.course || ui.cf.who || ui.cf.status !== 'all';
+  const nav = `<button class="ib" data-act="week" data-id="-1" aria-label="${prevL}">${icon('chev-l')}</button><button class="btn sm ghost" data-act="week" data-id="0">Hoy</button><button class="ib" data-act="week" data-id="1" aria-label="${nextL}">${icon('chev-r')}</button>`;
+  const pU = `<div class="wk-pop" id="pop-und" ${ui.pop === 'und' ? '' : 'hidden'}><h4>Tareas sin fecha</h4>${nUnd ? `<p class="tiny">Arrastra una tarea a un día del calendario.</p>${undated().map(e => `<div class="pi ${ecol(e)} ${e.done ? 'done' : ''}" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}">${ck(e)}<span class="mt">${esc(e.title)}</span>${getC(e.courseId) ? `<small>${esc(shortName(getC(e.courseId)))}</small>` : ''}</div>`).join('')}` : '<p class="tiny">Todas las tareas tienen fecha.</p>'}</div>`;
+  const whoOpts = whoList().map(n => `<option value="${esc(n)}" ${ui.cf.who === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const pF = `<div class="wk-pop" id="pop-fil" ${ui.pop === 'fil' ? '' : 'hidden'}><h4>Filtrar tareas</h4><label class="field">Curso<select id="cf-course"><option value="">Todos los cursos</option>${ordered().map(c => `<option value="${c.id}" ${ui.cf.course === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><label class="field">Estado<select id="cf-status">${[['all', 'Todas'], ['open', 'Pendientes'], ['done', 'Finalizadas']].map(([v2, t2]) => `<option value="${v2}" ${ui.cf.status === v2 ? 'selected' : ''}>${t2}</option>`).join('')}</select></label><label class="field">Responsable<select id="cf-who"><option value="">Cualquiera</option>${whoOpts}</select></label><button class="btn sm ghost" data-act="cf-clear">Quitar filtros</button></div>`;
+  const pO = `<div class="wk-pop" id="pop-opt" ${ui.pop === 'opt' ? '' : 'hidden'}><h4>Opciones del calendario</h4><label class="chk"><input type="checkbox" id="co-done" ${calOpt.showDone ? 'checked' : ''}> Mostrar tareas finalizadas</label><label class="chk"><input type="checkbox" id="co-dl" ${calOpt.showDl ? 'checked' : ''}> Mostrar fechas de entrega de cursos</label><label class="field">Colorear por<select id="co-color"><option value="curso" ${calOpt.color === 'curso' ? 'selected' : ''}>Curso (proyecto)</option><option value="seccion" ${calOpt.color === 'seccion' ? 'selected' : ''}>Sección</option></select></label></div>`;
+  const bar = `<div class="wk-bar rv" style="--i:0"><button class="btn sm pri" data-act="new-task">${icon('plus')} Agregar tarea</button>${nav}<b>${label}</b><span class="end"><span class="pwrap"><button class="btn sm ghost ${ui.pop === 'und' ? 'on' : ''}" data-act="cal-pop" data-id="und">Sin fecha (${nUnd})</button>${pU}</span>${seg}<span class="pwrap"><button class="btn sm ghost ${fOn || ui.pop === 'fil' ? 'on' : ''}" data-act="cal-pop" data-id="fil">${icon('filter')} Filtrar</button>${pF}</span><span class="pwrap"><button class="btn sm ghost ${ui.pop === 'opt' ? 'on' : ''}" data-act="cal-pop" data-id="opt">${icon('sliders')} Opciones</button>${pO}</span><label class="cal-q">${icon('search')}<input id="cal-q" value="${esc(ui.cq)}" placeholder="Buscar tarea" aria-label="Buscar tarea"></label></span></div>`;
+  const nEv = S.events.filter(e => e.date >= k0 && e.date <= k1 && taskVis(e)).length;
+  return { title: 'Mi calendario', cta: `<button class="btn mint" data-act="new-task">${icon('plus')} Nueva tarea</button>`, sub: `${cap(fDate(new Date()))} · ${plural(nEv, 'tarea', 'tareas')} ${per}`, body: demoBar() + bar + grid, right: profile() + (v === 'mes' ? '' : miniCal()) + upcomingSec(4, 'Próximas citas') };
 }
 function miniBase() { const t = new Date(); return ui.mini || (ui.route === 'calendario' ? (() => { const w = weekStart(ui.week); return new Date(w.getFullYear(), w.getMonth(), 1); })() : new Date(t.getFullYear(), t.getMonth(), 1)); }
 function miniCal(o = {}) {
   const ws0 = weekStart(ui.week), base = miniBase();
   const y = base.getFullYear(), mo = base.getMonth(), first = new Date(y, mo, 1), start = addDays(first, -((first.getDay() + 6) % 7));
   const showWk = !o.home, ws = ymd(ws0), we = ymd(addDays(ws0, ui.calView === 'bisemana' ? 13 : 6)), tk = ymd();
-  const has = new Set([...S.events.map(e => e.date), ...S.courses.map(c => c.deadline).filter(Boolean)]);
+  const has = new Set([...S.events.filter(e => !e.done).map(e => e.date), ...S.courses.map(c => c.deadline).filter(Boolean)]);
   const cells = Array.from({ length: 42 }, (_, i) => { const d = addDays(start, i), k = ymd(d); const cls = [d.getMonth() !== mo ? 'out' : '', k === tk ? 'now' : '', showWk && k >= ws && k <= we ? 'wk' : '', has.has(k) ? 'has' : ''].join(' '); return `<button class="${cls}" data-act="mini-day" data-id="${k}" data-date="${k}" aria-label="${fDate(d)}">${d.getDate()}</button>`; }).join('');
-  return `<section class="mini rv" style="--i:1"><div class="mini-h"><button class="ib" data-act="mini" data-id="-1" aria-label="Mes anterior">${icon('chev-l')}</button><b>${cap(fmt(base, { month: 'long', year: 'numeric' }))}</b><button class="ib" data-act="mini" data-id="1" aria-label="Mes siguiente">${icon('chev-r')}</button></div><div class="mini-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${cells}</div>${o.home ? `<div class="mini-f"><button class="btn ghost sm" data-go="calendario">Abrir calendario</button><button class="btn ghost sm" data-act="new-event" data-date="${tk}">${icon('plus')} Evento</button></div>` : ''}</section>`;
+  return `<section class="mini rv" style="--i:1"><div class="mini-h"><button class="ib" data-act="mini" data-id="-1" aria-label="Mes anterior">${icon('chev-l')}</button><b>${cap(fmt(base, { month: 'long', year: 'numeric' }))}</b><button class="ib" data-act="mini" data-id="1" aria-label="Mes siguiente">${icon('chev-r')}</button></div><div class="mini-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${cells}</div>${o.home ? `<div class="mini-f"><button class="btn ghost sm" data-go="calendario">Abrir calendario</button><button class="btn ghost sm" data-act="new-task" data-date="${tk}">${icon('plus')} Tarea</button></div>` : ''}</section>`;
 }
 
 /* ---------- Vista: Vídeos ---------- */
@@ -576,6 +604,7 @@ function readHash() {
   if (h.startsWith('curso-')) return ['curso', h.slice(6)];
   if (h.startsWith('master-')) return ['masteres', h.slice(7)];
   if (h.startsWith('auditoria-')) return ['auditoria', h.slice(10)];
+  if (h.startsWith('tarea-')) return ['calendario', 'tarea:' + h.slice(6)];
   return [VIEWS[h] && h !== 'curso' && h !== 'auditoria' ? h : 'panel', null];
 }
 function go(hash) { if (location.hash.slice(1) === hash) route(); else location.hash = hash; }
@@ -583,6 +612,7 @@ function route() {
   let [r, p] = readHash();
   if (r === 'curso' && !getC(p)) { r = 'masteres'; p = null; }
   if (r === 'masteres' && p) { ui.flash = 'mb-' + p; p = null; }
+  if (r === 'calendario' && p && String(p).startsWith('tarea:')) { const tid = p.slice(6); p = null; setTimeout(() => openTask(tid), 600); }
   if (r === 'curso' && p !== ui.param && !ui.keepTab) ui.tab = 'indice';
   if (r === 'auditoria' && (p !== ui.param || ui.route !== 'auditoria')) ui.pendingWhere = true;
   ui.keepTab = false;
@@ -701,10 +731,6 @@ function syncImport() {
   $$('[data-new]').forEach(e => { e.hidden = !isNew; });
   $$('[data-newm]').forEach(e => { e.hidden = !(isNew && $('#f-imaster').value === '__new'); });
   $$('[data-old]').forEach(e => { e.hidden = isNew || !c?.units.length; });
-}
-function eventForm(ev, preset = {}) {
-  const e = ev || { title: '', courseId: preset.cid || '', date: preset.date || ymd(), start: preset.start || '10:00', end: preset.end || '11:00' };
-  modal(`${xBtn}<h2>${ev ? 'Editar evento' : 'Nuevo evento'}</h2><form class="form" data-form="event" data-id="${ev?.id || ''}"><label class="field">Título<input id="f-etitle" name="title" required value="${esc(e.title)}" placeholder="Grabación, revisión, entrega…" autofocus></label><label class="field">Curso<select id="f-ecourse" name="course"><option value="">Sin curso</option>${S.courses.map(c => `<option value="${c.id}" ${c.id === e.courseId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><div class="fgrid"><label class="field full">Fecha<input id="f-edate" name="date" type="date" required value="${esc(e.date)}"></label><label class="field">Inicio<input id="f-estart" name="start" type="time" required value="${esc(e.start)}"></label><label class="field">Fin<input id="f-eend" name="end" type="time" required value="${esc(e.end)}"></label></div><div class="md-acts">${ev ? `<button type="button" class="btn ghost danger left" data-act="del-event" data-id="${ev.id}">${icon('trash')} Eliminar</button>` : ''}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${ev ? 'Guardar' : 'Crear evento'}</button></div></form>`);
 }
 function videoForm(v, cid) {
   const r = v ? findIn('videos', v.id) : null;
@@ -833,15 +859,6 @@ const FORMS = {
     closeModal();
     toast(`Índice montado: ${countText(units)}`, hadUnits && !append);
     openCourse(c);
-  },
-  event(f, d) {
-    const vals = { title: d.get('title').trim(), courseId: d.get('course') || '', date: d.get('date'), start: d.get('start'), end: d.get('end') };
-    if (!vals.title || !vals.date) return;
-    if (toMin(vals.end) <= toMin(vals.start)) { toast('La hora de fin debe ser posterior al inicio'); return; }
-    const id = f.dataset.id;
-    if (id) Object.assign(S.events.find(e => e.id === id), vals); else S.events.push({ id: uid('ev'), ...vals });
-    if (ui.route === 'calendario') calFocus(parseYmd(vals.date));
-    closeModal(); commit(); toast(id ? 'Evento actualizado' : 'Evento creado');
   },
   video(f, d) {
     const id = f.dataset.id;
@@ -1065,8 +1082,29 @@ const ACTS = {
   },
   'pin-note': (t, id) => { const r = findIn('notes', id); r.x.pin = !r.x.pin; commit(); toast(r.x.pin ? 'Nota fijada' : 'Nota desfijada'); },
   'del-note': (t, id) => { const r = findIn('notes', id); snap(); toBin('nota', r.x.text, { item: r.x }, r.c); r.c.notes = r.c.notes.filter(n => n.id !== id); commit(); toast('Nota enviada a la papelera', true); },
-  'new-event': t => eventForm(null, { date: t.dataset.date, cid: t.dataset.cid || (ui.route === 'curso' ? ui.param : '') }),
-  'edit-event': (t, id) => { $('#bell-pop').hidden = true; eventForm(S.events.find(e => e.id === id)); },
+  'new-task': t => newTask({ date: t.dataset.date || '', courseId: t.dataset.cid || (ui.route === 'curso' ? ui.param : ''), start: t.dataset.start || '', end: t.dataset.end || '' }),
+  'open-task': (t, id) => { $('#bell-pop').hidden = true; openTask(id); },
+  'toggle-task': (t, id) => toggleTask(id),
+  'cal-pop': (t, id) => { ui.pop = ui.pop === id ? null : id; $$('.wk-pop').forEach(p => { p.hidden = p.id !== 'pop-' + ui.pop; }); $$('[data-act=cal-pop]').forEach(b => b.classList.toggle('on', b.dataset.id === ui.pop)); },
+  'cf-clear': () => { ui.cf = { course: '', status: 'all', who: '' }; draw(false); },
+  'tp-close': () => tpClose(),
+  'tp-done': () => { const t = curTask(); if (t) toggleTask(t.id); },
+  'tp-expand': () => $('#tp').classList.toggle('wide'),
+  'tp-link': () => { const t = curTask(); if (!t || ui.tpDraft) { toast('Escribe primero el título de la tarea'); return; } copyText(`${location.href.split('#')[0]}#tarea-${t.id}`, 'Enlace de la tarea copiado'); },
+  'tp-like': () => { const t = curTask(); if (!t) return; tpSet({ liked: !t.liked }); tpRender(); },
+  'tp-more': () => { ui.tpMore = !ui.tpMore; const m = $('#tp .tp-menu'); if (m) m.hidden = !ui.tpMore; },
+  'tp-dup': () => { const t = curTask(); if (!t || ui.tpDraft) return; const c = { ...JSON.parse(JSON.stringify(t)), id: uid('ev'), title: t.title + ' (copia)', done: false, doneAt: 0, comments: [], liked: false, created: Date.now() }; S.events.push(c); persist(); ui.tpMore = false; openTask(c.id); draw(false); toast('Tarea duplicada'); },
+  'tp-del': () => { const t = curTask(); if (!t) return; if (ui.tpDraft) { tpClose(); return; } snap(); toBin('evento', t.title, { item: t }, getC(t.courseId)); S.events = S.events.filter(e => e.id !== t.id); tpClose(); commit(); toast('Tarea enviada a la papelera', true); },
+  'tp-clear-date': () => { tpSet({ date: '', start: '', end: '' }, 'draw'); tpRender(); },
+  'tp-clear-who': () => { tpSet({ assignee: '' }); tpRender(); },
+  'tp-focus-who': () => $('#tp-who')?.focus(),
+  'tp-add-time': () => { const t = curTask(); if (!t) return; tpSet({ start: '09:00', end: '10:00' }, 'draw'); tpRender(); },
+  'tp-clear-time': () => { tpSet({ start: '', end: '' }, 'draw'); tpRender(); },
+  'tp-sub-add': t => { const v = t.value.trim(); if (!v) return; const k = curTask(); if (!k) return; if (ui.tpDraft && !k.title.trim()) { toast('Escribe primero el título de la tarea'); return; } k.subs.push({ id: uid('s'), title: v, done: false }); tpSet({}); tpRender(); $('#tp-sub-in')?.focus(); },
+  'tp-sub': (t, id) => { const k = curTask(); const s = k?.subs.find(x => x.id === id); if (!s) return; s.done = !s.done; tpSet({}); tpRender(); },
+  'tp-sub-del': (t, id) => { const k = curTask(); if (!k) return; k.subs = k.subs.filter(x => x.id !== id); tpSet({}); tpRender(); },
+  'tp-comment': () => { const k = curTask(), inp = $('#tp-cm'); const v = inp?.value.trim(); if (!k || !v) return; if (ui.tpDraft && !k.title.trim()) { toast('Escribe primero el título de la tarea'); return; } k.comments.push({ id: uid('cm'), by: S.profile.name || 'Yo', at: Date.now(), text: v }); tpSet({}); tpRender(); $('#tp-cm')?.focus(); },
+  'tp-cm-del': (t, id) => { const k = curTask(); if (!k) return; k.comments = k.comments.filter(x => x.id !== id); tpSet({}); tpRender(); },
   'del-event': (t, id) => { snap(); const ev = S.events.find(e => e.id === id); if (ev) toBin('evento', ev.title, { item: ev }, getC(ev.courseId)); S.events = S.events.filter(e => e.id !== id); closeModal(); commit(); toast('Evento enviado a la papelera', true); },
   week: (t, id) => { const n = +id, v = ui.calView; if (n === 0) { ui.week = 0; ui.cm = 0; } else if (v === 'mes') ui.cm += n; else if (v === 'bisemana') ui.week += 2 * n; else ui.week += n; ui.mini = null; draw(false); replay('.ev'); },
   'cal-view': (t, id) => { const prev = ui.calView; if (id === prev) return; const t0 = new Date(); if (id === 'mes') { const d = addDays(weekStart(ui.week), 3); ui.cm = (d.getFullYear() - t0.getFullYear()) * 12 + d.getMonth() - t0.getMonth(); } else if (prev === 'mes') { ui.week = ui.cm === 0 ? 0 : weeksFrom(monthBase()); } ui.calView = id; try { localStorage.setItem('tt.calview', id); } catch (e) { /* sin almacenamiento */ } ui.mini = null; draw(false); replay('.ev'); },
@@ -1999,15 +2037,15 @@ document.addEventListener('change', e => {
   else if (t.id === 'au-refile' && t.files[0]) { const a = AU.list.find(x => x.id === ui.param); if (a) runAudit(a, { file: t.files[0] }); }
 });
 /* Arrastrar eventos y entregas a otro día (y, en la semana, a otra hora) */
-const dropTarget = e => e.target.closest && e.target.closest('.mc[data-date], .dcol[data-date], .mini-g button[data-date]');
+const dropTarget = e => e.target.closest && e.target.closest('.mc[data-date], .dcol[data-date], .mini-g button[data-date], .wk-days [data-date]');
 function clearDrop() { $$('.dropt').forEach(x => x.classList.remove('dropt')); }
 document.addEventListener('dragstart', e => {
   const s = e.target.closest && e.target.closest('[data-drag]');
   if (!s) return;
   ui.drag = s.dataset.drag; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ui.drag); } catch (x) { /* nada */ }
-  setTimeout(() => s.classList.add('dragging'), 0);
+  setTimeout(() => { s.classList.add('dragging'); const pp = s.closest('.wk-pop'); if (pp) pp.classList.add('ghosted'); }, 0);
 });
-document.addEventListener('dragend', () => { ui.drag = null; clearDrop(); $$('.dragging').forEach(x => x.classList.remove('dragging')); });
+document.addEventListener('dragend', () => { ui.drag = null; clearDrop(); $$('.dragging').forEach(x => x.classList.remove('dragging')); $$('.wk-pop.ghosted').forEach(x => x.classList.remove('ghosted')); });
 document.addEventListener('dragover', e => {
   if (!ui.drag) return;
   const t = dropTarget(e); if (!t) return;
@@ -2023,14 +2061,14 @@ document.addEventListener('drop', e => {
   if (kind === 'dl') { const c = getC(id); if (!c || c.deadline === date) return; snap(); c.deadline = date; touch(c); commit(); toast(`Entrega de «${c.name}» movida al ${fDate(parseYmd(date))}`, true); return; }
   const ev = S.events.find(x => x.id === id); if (!ev) return;
   let start = ev.start, end = ev.end;
-  if (t.classList.contains('dcol')) {
-    const dur = Math.max(15, toMin(ev.end) - toMin(ev.start)), y = e.clientY - t.getBoundingClientRect().top;
+  if (t.classList.contains('dcol') && ev.start) {
+    const dur = Math.max(15, toMin(ev.end || ev.start) - toMin(ev.start)), y = e.clientY - t.getBoundingClientRect().top;
     let s0 = H0 * 60 + Math.round(y / HH * 4) * 15; s0 = Math.min(Math.max(s0, H0 * 60), H1 * 60 - dur);
     start = `${pad(Math.floor(s0 / 60))}:${pad(s0 % 60)}`; const e0 = s0 + dur; end = `${pad(Math.floor(e0 / 60))}:${pad(e0 % 60)}`;
   }
   if (ev.date === date && ev.start === start) return;
-  snap(); ev.date = date; ev.start = start; ev.end = end; commit();
-  toast(`«${ev.title}» movido al ${fDate(parseYmd(date))}${t.classList.contains('dcol') ? ' a las ' + start : ''}`, true);
+  snap(); ev.date = date; ev.start = start; ev.end = end; ui.pop = null; commit(); if (ui.tpId === ev.id) tpRender();
+  toast(`«${ev.title}» movida al ${fDate(parseYmd(date))}${t.classList.contains('dcol') && start ? ' a las ' + start : ''}`, true);
 }, true);
 document.addEventListener('dragover', e => { if (ui.route === 'incidencias') { e.preventDefault(); $('#au-drop')?.classList.add('over'); } });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('#au-drop')?.classList.remove('over'); });
@@ -2040,6 +2078,76 @@ document.addEventListener('drop', e => {
   const f = [...(e.dataTransfer?.files || [])].find(x => /\.pdf$/i.test(x.name) || x.type === 'application/pdf');
   if (f) { ui.auFile = f; draw(false); } else toast('Suelta un archivo PDF');
 });
+
+/* ---------- Tareas del calendario (panel de detalle al estilo Asana) ---------- */
+const curTask = () => S.events.find(e => e.id === ui.tpId) || ui.tpDraft || null;
+const whoList = () => [...new Set([S.profile.name, ...S.events.map(e => e.assignee), ...S.events.flatMap(e => e.comments.map(c => c.by))].filter(Boolean))];
+const avatar = name => { const p = S.profile; return name && name === p.name && p.photo ? `<span class="av" style="background-image:url('${esc(p.photo)}')"></span>` : `<span class="av">${esc(initials(name || '?'))}</span>`; };
+const rich = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>');
+function tpSet(patch, then) {
+  const t = curTask(); if (!t) return;
+  Object.assign(t, patch);
+  if (ui.tpDraft === t && t.title.trim()) { S.events.push(t); ui.tpDraft = null; }
+  if (!ui.tpDraft) { persist(); if (then === 'draw') draw(false); }
+}
+function toggleTask(id) {
+  const t = S.events.find(e => e.id === id) || (ui.tpDraft && ui.tpDraft.id === id ? ui.tpDraft : null); if (!t) return;
+  if (ui.tpDraft === t && !t.title.trim()) { toast('Escribe primero el título de la tarea'); return; }
+  const done = !t.done;
+  tpSet({ done, doneAt: done ? Date.now() : 0, section: done ? 'Hecho' : (t.section === 'Hecho' ? 'Tareas nuevas' : t.section) });
+  draw(false); if (ui.tpId === id) tpRender();
+  if (done) toast('Tarea finalizada', true);
+}
+function openTask(id) { if (!S.events.some(e => e.id === id)) return; ui.tpId = id; ui.tpDraft = null; ui.tpMore = false; tpRender(); }
+function newTask(p = {}) {
+  ui.tpDraft = normTask({ id: uid('ev'), title: '', assignee: S.profile.name || '', created: Date.now(), ...p });
+  ui.tpId = ui.tpDraft.id; ui.tpMore = false; tpRender();
+  setTimeout(() => $('#tp-title')?.focus(), 120);
+}
+function tpClose() {
+  if (ui.tpDraft && !ui.tpDraft.title.trim()) ui.tpDraft = null;
+  ui.tpId = null; ui.tpDraft = null; ui.tpMore = false;
+  const el = $('#tp'); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
+}
+function tpHTML(t) {
+  const c = getC(t.courseId), m = c ? getM(c.masterId) : null, over = t.date && !t.done && t.date < ymd(), s = courseStatsSafe(c);
+  const top = `<div class="tp-top"><button class="tp-done ${t.done ? 'on' : ''}" data-act="tp-done">${icon('tick')} ${t.done ? 'Finalizada' : 'Marcar como finalizada'}</button><span class="end"><button class="tp-av" data-act="tp-focus-who" aria-label="Responsable" title="Responsable">${t.assignee ? avatar(t.assignee) : icon('userplus')}</button><button class="btn sm ghost" data-act="tp-link">${icon('link')} Compartir</button><button class="ib ${t.liked ? 'on' : ''}" data-act="tp-like" aria-label="Me gusta" aria-pressed="${!!t.liked}">${icon('thumb')}${t.liked ? '<small>1</small>' : ''}</button><button class="ib" data-act="tp-expand" aria-label="Ampliar o reducir el panel">${icon('expand')}</button><span class="pwrap"><button class="ib" data-act="tp-more" aria-label="Más acciones">${icon('more')}</button><div class="tp-menu" ${ui.tpMore ? '' : 'hidden'}><button data-act="tp-dup">${icon('copy')} Duplicar tarea</button><button class="danger" data-act="tp-del">${icon('trash')} Eliminar tarea</button></div></span><button class="ib" data-act="tp-close" aria-label="Cerrar el panel">${icon('panelx')}</button></span></div>`;
+  const banner = `<div class="tp-ban">${icon('info')} Esta tarea es visible para todo el equipo de ${esc(S.profile.app || 'TecnoTech')}.</div>`;
+  const rows = `<div class="tp-row"><label for="tp-who">Responsable</label><div class="tp-val"><span class="who">${avatar(t.assignee)}<input id="tp-who" list="tp-whol" value="${esc(t.assignee)}" placeholder="Sin asignar" autocomplete="off"></span>${t.assignee ? `<button class="ib x" data-act="tp-clear-who" aria-label="Quitar responsable">${icon('x')}</button>` : ''}<datalist id="tp-whol">${whoList().map(n => `<option value="${esc(n)}">`).join('')}</datalist><select id="tp-sec" class="tp-sec" aria-label="Sección">${SECTIONS.map(x => `<option ${x === t.section ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
+    <div class="tp-row"><label for="tp-date">Fecha de entrega</label><div class="tp-val ${over ? 'over' : ''}"><span class="dcirc">${icon('cal')}</span><input type="date" id="tp-date" value="${esc(t.date)}">${t.date ? `<button class="ib x" data-act="tp-clear-date" aria-label="Quitar fecha">${icon('x')}</button>` : ''}${t.start ? `<input type="time" id="tp-start" value="${esc(t.start)}" aria-label="Hora de inicio"><span>–</span><input type="time" id="tp-end" value="${esc(t.end)}" aria-label="Hora de fin"><button class="ib x" data-act="tp-clear-time" aria-label="Quitar hora">${icon('x')}</button>` : `<button class="lnk" data-act="tp-add-time">+ Añadir hora</button>`}</div></div>`;
+  const proj = `<div class="tp-h"><h4>Proyectos</h4><span class="cnt">${c ? 1 : 0}</span></div><div class="tp-proj"><i class="psq ${c ? tone(c.id) : 'none'}"></i><select id="tp-course" aria-label="Proyecto (curso)"><option value="">Sin proyecto</option>${ordered().map(o => `<option value="${o.id}" ${o.id === t.courseId ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${c ? `<a class="lnk" href="#curso-${c.id}">Abrir curso</a>` : ''}</div><p class="tp-cf">${c ? `Máster: <b>${esc(m ? m.name : '—')}</b> · Progreso: <b>${s.pct}%</b>${c.deadline ? ` · Entrega del curso: <b>${esc(fShort(parseYmd(c.deadline)))}</b>` : ''}` : 'No hay campos personalizados en este proyecto'}</p>`;
+  const desc = `<div class="tp-h"><h4>Descripción</h4></div><textarea id="tp-desc" class="tp-desc" rows="3" placeholder="¿De qué trata esta tarea?">${esc(t.desc)}</textarea>`;
+  const nd = t.subs.filter(x => x.done).length;
+  const subs = `<div class="tp-h"><h4>Subtareas</h4>${t.subs.length ? `<span class="cnt">${nd}/${t.subs.length}</span>` : ''}</div><div class="tp-subs">${t.subs.map(x => `<div class="tp-sub ${x.done ? 'done' : ''}"><button class="ck" data-act="tp-sub" data-id="${x.id}" aria-pressed="${x.done}" aria-label="Marcar subtarea">${icon('tick')}</button><span>${esc(x.title)}</span><button class="ib x" data-act="tp-sub-del" data-id="${x.id}" aria-label="Eliminar subtarea">${icon('x')}</button></div>`).join('')}<label class="addline">${icon('plus')}<input id="tp-sub-in" data-enter="tp-sub-add" placeholder="Añadir subtarea (Intro para guardar)" aria-label="Nueva subtarea"></label></div>`;
+  const feed = `<div class="tp-feed">${t.comments.map(x => `<div class="tp-cm">${avatar(x.by)}<div><b>${esc(x.by)}</b> <small>${esc(fShort(new Date(x.at)))} · ${esc(pad(new Date(x.at).getHours()) + ':' + pad(new Date(x.at).getMinutes()))}</small><p>${rich(x.text)}</p></div><button class="ib x" data-act="tp-cm-del" data-id="${x.id}" aria-label="Eliminar comentario">${icon('x')}</button></div>`).join('')}${t.created ? `<div class="tp-act">${esc(S.profile.name || 'Alguien')} creó esta tarea · ${esc(fShort(new Date(t.created)))}</div>` : ''}</div>`;
+  const comp = `<div class="tp-comp"><textarea id="tp-cm" rows="2" placeholder="Agrega un comentario (Ctrl+Intro para enviar)"></textarea><button class="btn sm pri" data-act="tp-comment" aria-label="Enviar comentario">${icon('send')}</button></div>`;
+  return `${top}<div class="tp-body">${banner}<input id="tp-title" class="tp-title" value="${esc(t.title)}" placeholder="Escribe el nombre de la tarea" aria-label="Nombre de la tarea" autocomplete="off">${rows}${proj}${desc}${subs}${feed}</div>${comp}`;
+}
+const courseStatsSafe = c => c ? courseStats(c) : { pct: 0 };
+function tpRender() {
+  const t = curTask(), el = $('#tp'); if (!t) return;
+  const keep = el.querySelector('.tp-body')?.scrollTop || 0;
+  el.innerHTML = tpHTML(t);
+  el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
+  const b = el.querySelector('.tp-body'); if (b) b.scrollTop = keep;
+}
+function tpField(t, fin) {
+  const k = curTask(); if (!k) return;
+  switch (t.id) {
+    case 'tp-title': tpSet({ title: t.value.trim() ? t.value : k.title }); if (fin) { if (!t.value.trim() && !ui.tpDraft) t.value = k.title; draw(false); } break;
+    case 'tp-desc': tpSet({ desc: t.value }); break;
+    case 'tp-who': tpSet({ assignee: t.value.trim() }); if (fin) { draw(false); tpRender(); } break;
+    case 'tp-sec': tpSet({ section: t.value, done: t.value === 'Hecho' ? true : (k.section === 'Hecho' ? false : k.done), doneAt: t.value === 'Hecho' ? (k.doneAt || Date.now()) : 0 }, 'draw'); tpRender(); break;
+    case 'tp-date': tpSet({ date: t.value }, 'draw'); if (t.value) calFocus(parseYmd(t.value)); tpRender(); break;
+    case 'tp-start': { let end = k.end; if (!end || toMin(end) <= toMin(t.value)) { const e0 = Math.min(toMin(t.value) + 60, 24 * 60 - 1); end = `${pad(Math.floor(e0 / 60))}:${pad(e0 % 60)}`; } tpSet({ start: t.value, end }, 'draw'); if (fin) tpRender(); break; }
+    case 'tp-end': if (toMin(t.value) <= toMin(k.start)) { toast('La hora de fin debe ser posterior al inicio'); t.value = k.end; return; } tpSet({ end: t.value }, 'draw'); break;
+    case 'tp-course': tpSet({ courseId: t.value }, 'draw'); tpRender(); break;
+    default:
+  }
+}
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#tp') && e.target.id !== 'tp-cm' && e.target.id !== 'tp-sub-in') { if (e.target.id === 'tp-title' || e.target.id === 'tp-desc') tpField(e.target, false); } });
+document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#tp')) tpField(e.target, true); });
+document.addEventListener('focusout', e => { if (e.target.id === 'tp-title') tpField(e.target, true); });
 
 /* ---------- Eventos globales ---------- */
 document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('[data-act="copy-prompt"]'); if (b) ppopShow(b); });
@@ -2054,10 +2162,12 @@ addEventListener('scroll', cpopHide, { passive: true });
 document.addEventListener('click', e => {
   const pop = $('#bell-pop');
   if (!pop.hidden && !e.target.closest('#bell-pop, #bell')) pop.hidden = true;
+  if (ui.pop && !e.target.closest('.wk-pop, [data-act="cal-pop"]')) { ui.pop = null; $$('.wk-pop').forEach(p => { p.hidden = true; }); $$('[data-act=cal-pop]').forEach(b => b.classList.remove('on')); }
+  if (ui.tpMore && !e.target.closest('.tp-menu, [data-act="tp-more"]')) { ui.tpMore = false; const mm = $('#tp .tp-menu'); if (mm) mm.hidden = true; }
   const col = e.target.closest('.dcol');
   if (col && !e.target.closest('.ev')) {
     const h = Math.max(0, Math.floor((e.clientY - col.getBoundingClientRect().top) / HH));
-    eventForm(null, { date: col.dataset.date, start: `${pad(Math.min(H0 + h, H1 - 1))}:00`, end: `${pad(Math.min(H0 + h + 1, H1))}:00` });
+    newTask({ date: col.dataset.date, start: `${pad(Math.min(H0 + h, H1 - 1))}:00`, end: `${pad(Math.min(H0 + h + 1, H1))}:00` });
     return;
   }
   const t = e.target.closest('[data-act],[data-go],[data-close]');
@@ -2082,6 +2192,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'f-chor') { const h = +t.value; $('#f-chint').textContent = planHint(h); if (h > 0) $('#f-cwords').value = planTotal(h).words; }
   else if (t.id === 'f-itext') { const u = parseIndex(t.value); $('#f-iprev').innerHTML = previewHTML(u); $('#f-icount').textContent = countText(u); }
   else if (t.id === 'vf-q') { ui.vq = t.value; draw(false); }
+  else if (t.id === 'cal-q') { ui.cq = t.value; draw(false); }
   else if (t.id === 'nq') { ui.nq = t.value; draw(false); }
   else if (t.id === 'pal-q') renderPal(t.value);
   else if (t.id === 'note-in') { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
@@ -2096,6 +2207,8 @@ document.addEventListener('change', e => {
   else if (t.id === 'f-photo') loadPhoto(t.files[0]);
   else if (t.id === 'f-impfile' && t.files[0]) { const r = new FileReader(); r.onload = () => applyImport(String(r.result)); r.readAsText(t.files[0]); }
   else if (t.id === 'nn-course') ui.nc = t.value;
+  else if (t.id === 'cf-course' || t.id === 'cf-status' || t.id === 'cf-who') { ui.cf = { course: $('#cf-course').value, status: $('#cf-status').value, who: $('#cf-who').value }; draw(false); }
+  else if (t.id === 'co-done' || t.id === 'co-dl' || t.id === 'co-color') { calOpt.showDone = $('#co-done').checked; calOpt.showDl = $('#co-dl').checked; calOpt.color = $('#co-color').value; saveOpt(); draw(false); }
   else if (t.id === 'c-dl') { const c = getC(t.dataset.id); if (!c || c.deadline === t.value) return; snap(); c.deadline = t.value; touch(c); commit(); toast(t.value ? `Entrega fijada el ${fDate(parseYmd(t.value))}` : 'Entrega quitada', true); }
 });
 document.addEventListener('keydown', e => {
@@ -2103,6 +2216,8 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
   if (e.key === 'Escape') {
     if ($('#modal-root').classList.contains('open')) closeModal();
+    else if (ui.pop) { ui.pop = null; $$('.wk-pop').forEach(p => { p.hidden = true; }); $$('[data-act=cal-pop]').forEach(b => b.classList.remove('on')); }
+    else if (ui.tpId) tpClose();
     else if (!$('#bell-pop').hidden) $('#bell-pop').hidden = true;
     else document.body.classList.remove('menu-open');
     return;
@@ -2115,6 +2230,9 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (t.isContentEditable && e.key === 'Enter') { e.preventDefault(); t.blur(); return; }
+  if (t.id === 'tp-cm' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ACTS['tp-comment'](); return; }
+  if (t.id === 'tp-title' && e.key === 'Enter') { e.preventDefault(); t.blur(); return; }
+  if (t.matches && t.matches('[role=button][data-act]') && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('input,textarea')) { e.preventDefault(); t.click(); return; }
   if (t.dataset && t.dataset.enter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ACTS[t.dataset.enter](t, t.dataset.id, e); return; }
   if (t.id === 'note-in' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ACTS['add-note'](); return; }
   if (t.classList && t.classList.contains('promo') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ACTS.import(t, ''); }

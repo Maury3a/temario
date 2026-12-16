@@ -40,6 +40,8 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Calendario estilo Asana**: los eventos pasan a ser tareas. Botón «Agregar tarea», tareas sin fecha («Sin fecha (n)», se arrastran a un día), buscador, filtros (curso, estado, responsable) y opciones (mostrar finalizadas y entregas, colorear por curso o sección). Al abrir una tarea sale un panel lateral con: marcar como finalizada, responsable, sección, fecha de entrega (y hora opcional), proyecto (curso), descripción, subtareas, comentarios, me gusta, copiar enlace, duplicar y eliminar. Las tareas finalizadas se tachan en el calendario.
+
 - Calendario: se pueden arrastrar eventos y entregas a otro día (mes, bisemana y semana; en la semana también cambia la hora, a tramos de 15 min) y soltarlos sobre el mini calendario. En cada curso hay un selector de fecha de entrega.
 
 - Índice: círculo grande con las palabras de media por epígrafe, botón «Copiar índice» (Unidad 1., Unidad 2.…) y sin palabras junto a cada unidad o epígrafe. Vídeos, Índice y Anotaciones vuelven a estar desplegados por defecto.
