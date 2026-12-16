@@ -1010,3 +1010,12 @@ p.hint { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 1
 .sc-o .btn { margin-top: 8px; }
 .field .btn.sm { margin-top: 8px; }
 .idx-head .avg-c small { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; color: #fff; }
+
+.mev[draggable=true], .ev[draggable=true], .mdl[draggable=true], .wk-days .dl[draggable=true] { cursor: grab; }
+.dragging { opacity: .45; }
+.mc.dropt, .dcol.dropt { background: color-mix(in srgb, var(--mint) 22%, transparent) !important; outline: 2px dashed var(--mint-d); outline-offset: -3px; }
+.mini-g button.dropt { background: var(--mint); outline: 2px solid var(--forest); }
+.dl-in { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 4px 4px 4px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.dl-in input { border: 0; background: transparent; font: inherit; font-weight: 500; color: var(--ink); padding: 6px 10px; border-radius: 999px; min-width: 0; }
+.cover .dl-in { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.25); color: #fff; }
+.cover .dl-in input { color: #fff; color-scheme: dark; }

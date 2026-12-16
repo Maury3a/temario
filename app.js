@@ -294,7 +294,7 @@ function rightNotes(courseId, inMain = false) {
 function vCourse() {
   const c = getC(ui.param), m = getM(c.masterId), s = courseStats(c);
   const bits = [m?.name || 'Sin máster', s.fin ? 'terminado' : 'en curso', c.code, c.prefix ? 'prefijo ' + c.prefix : '', c.words ? Number(c.words).toLocaleString('es-ES') + ' palabras' : '', c.deadline ? 'entrega ' + fDate(parseYmd(c.deadline)) : ''].filter(Boolean);
-  const cover = `<section class="cover rv" style="--i:0">${ART}<div class="big">${ring(s.pct, 104, 8)}<em data-count="${s.pct}" data-suf="%">${s.pct}%</em></div><div class="stats"><div><b>${s.ed}/${s.e}</b><small>Epígrafes</small></div><div><b>${s.kd}/${s.k}</b><small>Checklist</small></div><div><b>${s.vd}/${s.v}</b><small>Vídeos insertados${s.ai ? ` · ${s.ai} de la IA` : ''}</small></div><div><b>${s.n}</b><small>Notas</small></div></div><div class="acts"><button class="btn sm" data-act="edit-course" data-id="${c.id}">${icon('edit')} Editar curso</button><button class="btn sm" data-act="import" data-id="${c.id}">${icon('upload')} Importar índice</button><button class="btn sm" data-act="toggle-status" data-id="${c.id}">${icon('check')} ${s.fin ? 'Reabrir curso' : 'Marcar terminado'}</button><button class="btn sm" data-act="new-event" data-cid="${c.id}">${icon('cal')} Evento</button><button class="btn sm" data-act="scorm" data-id="${c.id}">${icon('copy')} Tarea Scormizar</button><button class="btn sm" data-act="claude-prompt" data-id="${c.id}">${icon('spark')} Generar prompt para Claude</button></div></section>`;
+  const cover = `<section class="cover rv" style="--i:0">${ART}<div class="big">${ring(s.pct, 104, 8)}<em data-count="${s.pct}" data-suf="%">${s.pct}%</em></div><div class="stats"><div><b>${s.ed}/${s.e}</b><small>Epígrafes</small></div><div><b>${s.kd}/${s.k}</b><small>Checklist</small></div><div><b>${s.vd}/${s.v}</b><small>Vídeos insertados${s.ai ? ` · ${s.ai} de la IA` : ''}</small></div><div><b>${s.n}</b><small>Notas</small></div></div><div class="acts"><label class="dl-in">Entrega<input type="date" id="c-dl" data-id="${c.id}" value="${esc(c.deadline || '')}" aria-label="Fecha de entrega del curso"></label><button class="btn sm" data-act="edit-course" data-id="${c.id}">${icon('edit')} Editar curso</button><button class="btn sm" data-act="import" data-id="${c.id}">${icon('upload')} Importar índice</button><button class="btn sm" data-act="toggle-status" data-id="${c.id}">${icon('check')} ${s.fin ? 'Reabrir curso' : 'Marcar terminado'}</button><button class="btn sm" data-act="new-event" data-cid="${c.id}">${icon('cal')} Evento</button><button class="btn sm" data-act="scorm" data-id="${c.id}">${icon('copy')} Tarea Scormizar</button><button class="btn sm" data-act="claude-prompt" data-id="${c.id}">${icon('spark')} Generar prompt para Claude</button></div></section>`;
   const secs = [['checklist', 'Checklist', `${s.kd}/${s.k}`], ['videos', 'Vídeos', s.ai ? `${s.v}+${s.ai}` : s.v], ['indice', 'Índice', `${s.ed}/${s.e}`], ['notas', 'Anotaciones', s.n]];
   const nav = `<nav class="cnav rv" style="--i:1" aria-label="Secciones del curso">${secs.map(([k, l, n]) => `<button data-act="cjump" data-id="sec-${k}">${l}<span>${n}</span></button>`).join('')}</nav>`;
   const sec = (k, l, extra, html, i) => { const f = secFolded(c.id, k); return `<section class="csec rv ${f ? 'fold' : ''}" style="--i:${i}" id="sec-${k}"><div class="sec-h"><h2>${l}</h2>${extra}<button class="ib tg sec-tg" data-act="fold-sec" data-id="${k}" aria-expanded="${!f}" aria-label="Plegar o desplegar ${l}" title="Plegar o desplegar">${icon('chev-d')}</button></div><div class="csec-b"><div>${html}</div></div></section>`; };
@@ -367,9 +367,9 @@ function monthLike(start, nWeeks, month, maxEv) {
     const d = addDays(start, i), k = ymd(d);
     const evs = S.events.filter(e => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start));
     const dls = S.courses.filter(c => c.deadline === k);
-    const chips = evs.slice(0, maxEv).map(e => `<button class="mev ${tone(e.courseId || e.id)}" data-act="edit-event" data-id="${e.id}" title="${esc(e.title)} · ${esc(e.start)}–${esc(e.end)}"><i>${esc(e.start)}</i>${esc(e.title)}</button>`).join('');
+    const chips = evs.slice(0, maxEv).map(e => `<button class="mev ${tone(e.courseId || e.id)}" draggable="true" data-drag="ev:${e.id}" data-act="edit-event" data-id="${e.id}" title="${esc(e.title)} · ${esc(e.start)}–${esc(e.end)}"><i>${esc(e.start)}</i>${esc(e.title)}</button>`).join('');
     const more = evs.length > maxEv ? `<button class="mmore" data-act="mc-day" data-id="${k}">+${evs.length - maxEv} más</button>` : '';
-    const dl = dls.map(c => `<button class="mdl" data-go="curso-${c.id}" title="Entrega: ${esc(c.name)}">Entrega ${esc(shortName(c))}</button>`).join('');
+    const dl = dls.map(c => `<button class="mdl" draggable="true" data-drag="dl:${c.id}" data-go="curso-${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)">Entrega ${esc(shortName(c))}</button>`).join('');
     const out = month != null && d.getMonth() !== month;
     const mn = d.getDate() === 1 ? `${d.getDate()} ${fmt(d, { month: 'short' }).replace('.', '')}` : d.getDate();
     return `<div class="mc ${out ? 'out' : ''} ${k === tk ? 'today' : ''}" data-act="new-event" data-date="${k}"><span class="mn">${mn}</span>${dl}${chips}${more}</div>`;
@@ -382,7 +382,7 @@ function vCal() {
   if (v === 'semana') {
     const ws = weekStart(ui.week), days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
     label = `${fShort(days[0])} – ${fShort(days[6])} ${days[6].getFullYear()}`; k0 = ymd(days[0]); k1 = ymd(days[6]); per = 'esta semana';
-    const head = days.map(d => { const k = ymd(d), dls = S.courses.filter(c => c.deadline === k); return `<div class="${k === tk ? 'today' : ''}"><small>${fmt(d, { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b>${dls.map(c => `<a class="dl" href="#curso-${c.id}" title="Entrega: ${esc(c.name)}">Entrega ${esc(shortName(c))}</a>`).join('')}</div>`; }).join('');
+    const head = days.map(d => { const k = ymd(d), dls = S.courses.filter(c => c.deadline === k); return `<div class="${k === tk ? 'today' : ''}"><small>${fmt(d, { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b>${dls.map(c => `<a class="dl" href="#curso-${c.id}" draggable="true" data-drag="dl:${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)">Entrega ${esc(shortName(c))}</a>`).join('')}</div>`; }).join('');
     const hours = Array.from({ length: H1 - H0 }, (_, i) => `<div>${pad(H0 + i)}:00</div>`).join('');
     let ei = 0;
     const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes();
@@ -394,7 +394,7 @@ function vCal() {
       const blocks = evs.map(e => {
         const a = Math.min(Math.max(toMin(e.start), H0 * 60), H1 * 60 - 30), b = Math.min(Math.max(toMin(e.end), a + 30), H1 * 60);
         const top = (a - H0 * 60) / 60 * HH, h = Math.max((b - a) / 60 * HH - 4, 30), c = getC(e.courseId);
-        return `<button class="ev ${tone(e.courseId || e.id)}" style="top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="edit-event" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(e.start)}–${esc(e.end)}${c ? ' · ' + esc(shortName(c)) : ''}</small></button>`;
+        return `<button class="ev ${tone(e.courseId || e.id)}" draggable="true" data-drag="ev:${e.id}" style="top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="edit-event" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(e.start)}–${esc(e.end)}${c ? ' · ' + esc(shortName(c)) : ''}</small></button>`;
       }).join('');
       const now = k === tk && nowM >= H0 * 60 && nowM <= H1 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * HH}px"></div>` : '';
       return `<div class="dcol" data-date="${k}">${blocks}${now}</div>`;
@@ -422,7 +422,7 @@ function miniCal(o = {}) {
   const y = base.getFullYear(), mo = base.getMonth(), first = new Date(y, mo, 1), start = addDays(first, -((first.getDay() + 6) % 7));
   const showWk = !o.home, ws = ymd(ws0), we = ymd(addDays(ws0, ui.calView === 'bisemana' ? 13 : 6)), tk = ymd();
   const has = new Set([...S.events.map(e => e.date), ...S.courses.map(c => c.deadline).filter(Boolean)]);
-  const cells = Array.from({ length: 42 }, (_, i) => { const d = addDays(start, i), k = ymd(d); const cls = [d.getMonth() !== mo ? 'out' : '', k === tk ? 'now' : '', showWk && k >= ws && k <= we ? 'wk' : '', has.has(k) ? 'has' : ''].join(' '); return `<button class="${cls}" data-act="mini-day" data-id="${k}" aria-label="${fDate(d)}">${d.getDate()}</button>`; }).join('');
+  const cells = Array.from({ length: 42 }, (_, i) => { const d = addDays(start, i), k = ymd(d); const cls = [d.getMonth() !== mo ? 'out' : '', k === tk ? 'now' : '', showWk && k >= ws && k <= we ? 'wk' : '', has.has(k) ? 'has' : ''].join(' '); return `<button class="${cls}" data-act="mini-day" data-id="${k}" data-date="${k}" aria-label="${fDate(d)}">${d.getDate()}</button>`; }).join('');
   return `<section class="mini rv" style="--i:1"><div class="mini-h"><button class="ib" data-act="mini" data-id="-1" aria-label="Mes anterior">${icon('chev-l')}</button><b>${cap(fmt(base, { month: 'long', year: 'numeric' }))}</b><button class="ib" data-act="mini" data-id="1" aria-label="Mes siguiente">${icon('chev-r')}</button></div><div class="mini-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${cells}</div>${o.home ? `<div class="mini-f"><button class="btn ghost sm" data-go="calendario">Abrir calendario</button><button class="btn ghost sm" data-act="new-event" data-date="${tk}">${icon('plus')} Evento</button></div>` : ''}</section>`;
 }
 
@@ -1998,6 +1998,40 @@ document.addEventListener('change', e => {
   else if (t.id === 'acat') { ui.acat = t.value; draw(false); }
   else if (t.id === 'au-refile' && t.files[0]) { const a = AU.list.find(x => x.id === ui.param); if (a) runAudit(a, { file: t.files[0] }); }
 });
+/* Arrastrar eventos y entregas a otro día (y, en la semana, a otra hora) */
+const dropTarget = e => e.target.closest && e.target.closest('.mc[data-date], .dcol[data-date], .mini-g button[data-date]');
+function clearDrop() { $$('.dropt').forEach(x => x.classList.remove('dropt')); }
+document.addEventListener('dragstart', e => {
+  const s = e.target.closest && e.target.closest('[data-drag]');
+  if (!s) return;
+  ui.drag = s.dataset.drag; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ui.drag); } catch (x) { /* nada */ }
+  setTimeout(() => s.classList.add('dragging'), 0);
+});
+document.addEventListener('dragend', () => { ui.drag = null; clearDrop(); $$('.dragging').forEach(x => x.classList.remove('dragging')); });
+document.addEventListener('dragover', e => {
+  if (!ui.drag) return;
+  const t = dropTarget(e); if (!t) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  if (!t.classList.contains('dropt')) { clearDrop(); t.classList.add('dropt'); }
+});
+document.addEventListener('drop', e => {
+  if (!ui.drag) return;
+  const t = dropTarget(e), [kind, id] = ui.drag.split(':'); ui.drag = null; clearDrop();
+  if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  const date = t.dataset.date;
+  if (kind === 'dl') { const c = getC(id); if (!c || c.deadline === date) return; snap(); c.deadline = date; touch(c); commit(); toast(`Entrega de «${c.name}» movida al ${fDate(parseYmd(date))}`, true); return; }
+  const ev = S.events.find(x => x.id === id); if (!ev) return;
+  let start = ev.start, end = ev.end;
+  if (t.classList.contains('dcol')) {
+    const dur = Math.max(15, toMin(ev.end) - toMin(ev.start)), y = e.clientY - t.getBoundingClientRect().top;
+    let s0 = H0 * 60 + Math.round(y / HH * 4) * 15; s0 = Math.min(Math.max(s0, H0 * 60), H1 * 60 - dur);
+    start = `${pad(Math.floor(s0 / 60))}:${pad(s0 % 60)}`; const e0 = s0 + dur; end = `${pad(Math.floor(e0 / 60))}:${pad(e0 % 60)}`;
+  }
+  if (ev.date === date && ev.start === start) return;
+  snap(); ev.date = date; ev.start = start; ev.end = end; commit();
+  toast(`«${ev.title}» movido al ${fDate(parseYmd(date))}${t.classList.contains('dcol') ? ' a las ' + start : ''}`, true);
+}, true);
 document.addEventListener('dragover', e => { if (ui.route === 'incidencias') { e.preventDefault(); $('#au-drop')?.classList.add('over'); } });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('#au-drop')?.classList.remove('over'); });
 document.addEventListener('drop', e => {
@@ -2062,6 +2096,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'f-photo') loadPhoto(t.files[0]);
   else if (t.id === 'f-impfile' && t.files[0]) { const r = new FileReader(); r.onload = () => applyImport(String(r.result)); r.readAsText(t.files[0]); }
   else if (t.id === 'nn-course') ui.nc = t.value;
+  else if (t.id === 'c-dl') { const c = getC(t.dataset.id); if (!c || c.deadline === t.value) return; snap(); c.deadline = t.value; touch(c); commit(); toast(t.value ? `Entrega fijada el ${fDate(parseYmd(t.value))}` : 'Entrega quitada', true); }
 });
 document.addEventListener('keydown', e => {
   const t = e.target;
