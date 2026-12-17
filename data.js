@@ -57,10 +57,22 @@ function blankState() {
   };
 }
 
-const normTask = e => ({ courseId: '', date: '', start: '', end: '', done: false, doneAt: 0, assignee: '', section: 'Tareas nuevas', desc: '', subs: [], comments: [], liked: false, created: 0, ...e });
+const TASK_COLORS = ["#C97A63", "#D48C79", "#D6A452", "#C9B15B", "#C7B299", "#7C9A82", "#8FA36B", "#5F938E", "#7BA3B8", "#68829E", "#737CA8", "#9B7B9E", "#9A92B8", "#C98A9B", "#B07D8B", "#8E9299", "#9E978E", "#4A4E54", "#B89B72", "#A38A6F", "#6E8F84", "#7F96A6", "#8C7A9E", "#B5837A", "#9E9E78", "#697885", "#A67F8E", "#7D8C75", "#8A847D", "#5C646E"];
+// Reparto de colores sin repetir: una «bolsa» barajada con los 30 colores; no se vuelve a sacar uno hasta agotarla
+function nextTaskColor(settings) {
+  let bag = Array.isArray(settings.colorBag) ? settings.colorBag.filter(i => Number.isInteger(i) && i >= 0 && i < TASK_COLORS.length) : [];
+  if (!bag.length) {
+    bag = TASK_COLORS.map((_, i) => i);
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (bag[bag.length - 1] === settings.colorLast) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+  }
+  const i = bag.pop(); settings.colorBag = bag; settings.colorLast = i;
+  return TASK_COLORS[i];
+}
+const normTask = e => ({ color: '',  courseId: '', date: '', start: '', end: '', done: false, doneAt: 0, assignee: '', section: 'Tareas nuevas', desc: '', subs: [], comments: [], liked: false, created: 0, ...e });
 function migrate(s) {
   const b = blankState();
-  return {
+  const out = {
     ...b, ...s,
     profile: (p => ({ ...p, app: !p.app || p.app === 'Temario' ? 'TecnoTech' : p.app }))({ ...b.profile, ...(s.profile || {}) }),
     settings: { ...b.settings, ...(s.settings || {}) },
@@ -74,6 +86,9 @@ function migrate(s) {
     events: Array.isArray(s.events) ? s.events.map(normTask) : [],
     log: Array.isArray(s.log) ? s.log : []
   };
+  out.settings = { ...out.settings };
+  out.events.filter(e => !/^#[0-9a-f]{6}$/i.test(e.color)).sort((a, b) => (a.created || 0) - (b.created || 0)).forEach(e => { e.color = nextTaskColor(out.settings); });
+  return out;
 }
 
 function checklistFrom(lines) {

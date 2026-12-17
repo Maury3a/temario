@@ -130,7 +130,7 @@ function todaySec() {
   evs.forEach(e => { h0 = Math.min(h0, Math.floor(toMin(e.start) / 60)); h1 = Math.max(h1, Math.ceil(toMin(e.end || e.start) / 60)); });
   const span = (h1 - h0) * 60;
   const hours = Array.from({ length: h1 - h0 + 1 }, (_, i) => `<div class="tl-h" style="top:${(i / (h1 - h0) * 100).toFixed(2)}%"><span>${pad(h0 + i)}:00</span></div>`).join('');
-  const blocks = evs.map((e, i) => { const a = toMin(e.start) - h0 * 60, b = toMin(e.end || e.start) - h0 * 60; return `<button class="tl-ev ${tone(e.courseId || e.id)} ${e.done ? 'done' : ''}" style="top:${(a / span * 100).toFixed(2)}%;height:max(44px, ${((b - a) / span * 100).toFixed(2)}%);--i:${i}" data-act="open-task" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(evTime(e))}</small></button>`; }).join('');
+  const blocks = evs.map((e, i) => { const a = toMin(e.start) - h0 * 60, b = toMin(e.end || e.start) - h0 * 60; return `<button class="tl-ev ${ecol(e)} ${e.done ? 'done' : ''}" style="${tv(e)}top:${(a / span * 100).toFixed(2)}%;height:max(44px, ${((b - a) / span * 100).toFixed(2)}%);--i:${i}" data-act="open-task" data-id="${e.id}"><b>${esc(e.title)}</b><small>${esc(evTime(e))}</small></button>`; }).join('');
   const freeL = free.length ? `<div class="tl-free">${free.map(e => taskChip(e)).join('')}</div>` : '';
   const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes() - h0 * 60;
   const now = nowM >= 0 && nowM <= span ? `<div class="tl-now" style="top:${(nowM / span * 100).toFixed(2)}%"></div>` : '';
@@ -361,7 +361,7 @@ const CAL_VIEWS = [['mes', 'Mes'], ['bisemana', 'Quincena'], ['semana', 'Semana'
 const SECTIONS = ['Tareas nuevas', 'En curso', 'En revisión', 'Hecho'];
 const evMin = e => e.start ? toMin(e.start) : -1;
 const evTime = e => e.start ? `${e.start}–${e.end || e.start}` : 'todo el día';
-const calOpt = (() => { const d = { showDone: true, showDl: true, color: 'curso' }; try { return { ...d, ...JSON.parse(localStorage.getItem('tt.calopt') || '{}') }; } catch (e) { return d; } })();
+const calOpt = (() => { const d = { showDone: true, showDl: true, color: 'tarea' }; try { return { ...d, ...JSON.parse(localStorage.getItem('tt.calopt') || '{}') }; } catch (e) { return d; } })();
 const saveOpt = () => { try { localStorage.setItem('tt.calopt', JSON.stringify(calOpt)); } catch (e) { /* sin almacenamiento */ } };
 Object.assign(ui, { cf: { course: '', status: 'all', who: '' }, cq: '', pop: null, tpId: null, tpDraft: null, tpMore: false });
 const taskVis = e => {
@@ -376,9 +376,10 @@ const taskVis = e => {
 };
 const tasksOn = k => S.events.filter(e => e.date === k && taskVis(e)).sort((a, b) => evMin(a) - evMin(b) || a.title.localeCompare(b.title, 'es'));
 const undated = () => S.events.filter(e => !e.date && taskVis(e));
-const ecol = e => tone(calOpt.color === 'seccion' ? e.section : (e.courseId || e.id));
+const ecol = e => calOpt.color === 'tarea' && e.color ? 'tcol' : tone(calOpt.color === 'seccion' ? e.section : (e.courseId || e.id));
+const tv = e => e.color ? `--tc:${e.color};` : '';
 const ck = e => `<span class="mck" data-act="toggle-task" data-id="${e.id}" role="checkbox" aria-checked="${!!e.done}" aria-label="Marcar tarea como finalizada">${icon('tick')}</span>`;
-const taskChip = (e, cls = 'mev') => `<div class="${cls} ${ecol(e)} ${e.done ? 'done' : ''}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}" title="${esc(e.title)} · ${esc(evTime(e))}">${ck(e)}${e.start ? `<i>${esc(e.start)}</i>` : ''}<span class="mt">${esc(e.title)}</span></div>`;
+const taskChip = (e, cls = 'mev') => `<div class="${cls} ${ecol(e)} ${e.done ? 'done' : ''}" style="${tv(e)}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}" title="${esc(e.title)} · ${esc(evTime(e))}">${ck(e)}${e.start ? `<i>${esc(e.start)}</i>` : ''}<span class="mt">${esc(e.title)}</span></div>`;
 const monthBase = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + ui.cm, 1); };
 const weeksFrom = d => Math.round((addDays(d, -((d.getDay() + 6) % 7)) - weekStart(0)) / 6048e5);
 function calFocus(d) { const t = new Date(); ui.cm = (d.getFullYear() - t.getFullYear()) * 12 + d.getMonth() - t.getMonth(); ui.week = weeksFrom(d); ui.mini = null; }
@@ -416,7 +417,7 @@ function vCal() {
       const blocks = evs.map(e => {
         const a = Math.min(Math.max(toMin(e.start), H0 * 60), H1 * 60 - 30), b = Math.min(Math.max(toMin(e.end || e.start), a + 30), H1 * 60);
         const top = (a - H0 * 60) / 60 * HH, h = Math.max((b - a) / 60 * HH - 4, 30), c = getC(e.courseId);
-        return `<div class="ev ${ecol(e)} ${e.done ? 'done' : ''}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" style="top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="open-task" data-id="${e.id}">${ck(e)}<b>${esc(e.title)}</b><small>${esc(evTime(e))}${c ? ' · ' + esc(shortName(c)) : ''}</small></div>`;
+        return `<div class="ev ${ecol(e)} ${e.done ? 'done' : ''}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" style="${tv(e)}top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="open-task" data-id="${e.id}">${ck(e)}<b>${esc(e.title)}</b><small>${esc(evTime(e))}${c ? ' · ' + esc(shortName(c)) : ''}</small></div>`;
       }).join('');
       const now = k === tk && nowM >= H0 * 60 && nowM <= H1 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * HH}px"></div>` : '';
       return `<div class="dcol" data-date="${k}">${blocks}${now}</div>`;
@@ -436,10 +437,10 @@ function vCal() {
   const seg = `<span class="seg-mini" role="group" aria-label="Vista del calendario">${CAL_VIEWS.map(([id, t]) => `<button class="${v === id ? 'on' : ''}" data-act="cal-view" data-id="${id}" aria-pressed="${v === id}">${t}</button>`).join('')}</span>`;
   const nUnd = undated().length, fOn = ui.cf.course || ui.cf.who || ui.cf.status !== 'all';
   const nav = `<button class="ib" data-act="week" data-id="-1" aria-label="${prevL}">${icon('chev-l')}</button><button class="btn sm ghost" data-act="week" data-id="0">Hoy</button><button class="ib" data-act="week" data-id="1" aria-label="${nextL}">${icon('chev-r')}</button>`;
-  const pU = `<div class="wk-pop" id="pop-und" ${ui.pop === 'und' ? '' : 'hidden'}><h4>Tareas sin fecha</h4>${nUnd ? `<p class="tiny">Arrastra una tarea a un día del calendario.</p>${undated().map(e => `<div class="pi ${ecol(e)} ${e.done ? 'done' : ''}" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}">${ck(e)}<span class="mt">${esc(e.title)}</span>${getC(e.courseId) ? `<small>${esc(shortName(getC(e.courseId)))}</small>` : ''}</div>`).join('')}` : '<p class="tiny">Todas las tareas tienen fecha.</p>'}</div>`;
+  const pU = `<div class="wk-pop" id="pop-und" ${ui.pop === 'und' ? '' : 'hidden'}><h4>Tareas sin fecha</h4>${nUnd ? `<p class="tiny">Arrastra una tarea a un día del calendario.</p>${undated().map(e => `<div class="pi ${ecol(e)} ${e.done ? 'done' : ''}" style="${tv(e)}" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}">${ck(e)}<span class="mt">${esc(e.title)}</span>${getC(e.courseId) ? `<small>${esc(shortName(getC(e.courseId)))}</small>` : ''}</div>`).join('')}` : '<p class="tiny">Todas las tareas tienen fecha.</p>'}</div>`;
   const whoOpts = whoList().map(n => `<option value="${esc(n)}" ${ui.cf.who === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const pF = `<div class="wk-pop" id="pop-fil" ${ui.pop === 'fil' ? '' : 'hidden'}><h4>Filtrar tareas</h4><label class="field">Curso<select id="cf-course"><option value="">Todos los cursos</option>${ordered().map(c => `<option value="${c.id}" ${ui.cf.course === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><label class="field">Estado<select id="cf-status">${[['all', 'Todas'], ['open', 'Pendientes'], ['done', 'Finalizadas']].map(([v2, t2]) => `<option value="${v2}" ${ui.cf.status === v2 ? 'selected' : ''}>${t2}</option>`).join('')}</select></label><label class="field">Responsable<select id="cf-who"><option value="">Cualquiera</option>${whoOpts}</select></label><button class="btn sm ghost" data-act="cf-clear">Quitar filtros</button></div>`;
-  const pO = `<div class="wk-pop" id="pop-opt" ${ui.pop === 'opt' ? '' : 'hidden'}><h4>Opciones del calendario</h4><label class="chk"><input type="checkbox" id="co-done" ${calOpt.showDone ? 'checked' : ''}> Mostrar tareas finalizadas</label><label class="chk"><input type="checkbox" id="co-dl" ${calOpt.showDl ? 'checked' : ''}> Mostrar fechas de entrega de cursos</label><label class="field">Colorear por<select id="co-color"><option value="curso" ${calOpt.color === 'curso' ? 'selected' : ''}>Curso (proyecto)</option><option value="seccion" ${calOpt.color === 'seccion' ? 'selected' : ''}>Sección</option></select></label></div>`;
+  const pO = `<div class="wk-pop" id="pop-opt" ${ui.pop === 'opt' ? '' : 'hidden'}><h4>Opciones del calendario</h4><label class="chk"><input type="checkbox" id="co-done" ${calOpt.showDone ? 'checked' : ''}> Mostrar tareas finalizadas</label><label class="chk"><input type="checkbox" id="co-dl" ${calOpt.showDl ? 'checked' : ''}> Mostrar fechas de entrega de cursos</label><label class="field">Colorear por<select id="co-color"><option value="tarea" ${calOpt.color === 'tarea' ? 'selected' : ''}>Tarea (color propio)</option><option value="curso" ${calOpt.color === 'curso' ? 'selected' : ''}>Curso (proyecto)</option><option value="seccion" ${calOpt.color === 'seccion' ? 'selected' : ''}>Sección</option></select></label></div>`;
   const bar = `<div class="wk-bar rv" style="--i:0"><button class="btn sm pri" data-act="new-task">${icon('plus')} Agregar tarea</button>${nav}<b>${label}</b><span class="end"><span class="pwrap"><button class="btn sm ghost ${ui.pop === 'und' ? 'on' : ''}" data-act="cal-pop" data-id="und">Sin fecha (${nUnd})</button>${pU}</span>${seg}<span class="pwrap"><button class="btn sm ghost ${fOn || ui.pop === 'fil' ? 'on' : ''}" data-act="cal-pop" data-id="fil">${icon('filter')} Filtrar</button>${pF}</span><span class="pwrap"><button class="btn sm ghost ${ui.pop === 'opt' ? 'on' : ''}" data-act="cal-pop" data-id="opt">${icon('sliders')} Opciones</button>${pO}</span><label class="cal-q">${icon('search')}<input id="cal-q" value="${esc(ui.cq)}" placeholder="Buscar tarea" aria-label="Buscar tarea"></label></span></div>`;
   const nEv = S.events.filter(e => e.date >= k0 && e.date <= k1 && taskVis(e)).length;
   return { title: 'Mi calendario', cta: `<button class="btn mint" data-act="new-task">${icon('plus')} Nueva tarea</button>`, sub: `${cap(fDate(new Date()))} · ${plural(nEv, 'tarea', 'tareas')} ${per}`, body: demoBar() + bar + grid, right: profile() + (v === 'mes' ? '' : miniCal()) + upcomingSec(4, 'Próximas citas') };
@@ -1093,7 +1094,7 @@ const ACTS = {
   'tp-link': () => { const t = curTask(); if (!t || ui.tpDraft) { toast('Escribe primero el título de la tarea'); return; } copyText(`${location.href.split('#')[0]}#tarea-${t.id}`, 'Enlace de la tarea copiado'); },
   'tp-like': () => { const t = curTask(); if (!t) return; tpSet({ liked: !t.liked }); tpRender(); },
   'tp-more': () => { ui.tpMore = !ui.tpMore; const m = $('#tp .tp-menu'); if (m) m.hidden = !ui.tpMore; },
-  'tp-dup': () => { const t = curTask(); if (!t || ui.tpDraft) return; const c = { ...JSON.parse(JSON.stringify(t)), id: uid('ev'), title: t.title + ' (copia)', done: false, doneAt: 0, comments: [], liked: false, created: Date.now() }; S.events.push(c); persist(); ui.tpMore = false; openTask(c.id); draw(false); toast('Tarea duplicada'); },
+  'tp-dup': () => { const t = curTask(); if (!t || ui.tpDraft) return; const c = { ...JSON.parse(JSON.stringify(t)), id: uid('ev'), title: t.title + ' (copia)', done: false, doneAt: 0, comments: [], liked: false, created: Date.now(), color: nextTaskColor(S.settings) }; S.events.push(c); persist(); ui.tpMore = false; openTask(c.id); draw(false); toast('Tarea duplicada'); },
   'tp-del': () => { const t = curTask(); if (!t) return; if (ui.tpDraft) { tpClose(); return; } snap(); toBin('evento', t.title, { item: t }, getC(t.courseId)); S.events = S.events.filter(e => e.id !== t.id); tpClose(); commit(); toast('Tarea enviada a la papelera', true); },
   'tp-clear-date': () => { tpSet({ date: '', start: '', end: '' }, 'draw'); tpRender(); },
   'tp-clear-who': () => { tpSet({ assignee: '' }); tpRender(); },
@@ -2087,7 +2088,7 @@ const rich = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" tar
 function tpSet(patch, then) {
   const t = curTask(); if (!t) return;
   Object.assign(t, patch);
-  if (ui.tpDraft === t && t.title.trim()) { S.events.push(t); ui.tpDraft = null; }
+  if (ui.tpDraft === t && t.title.trim()) { if (!t.color) t.color = nextTaskColor(S.settings); S.events.push(t); ui.tpDraft = null; }
   if (!ui.tpDraft) { persist(); if (then === 'draw') draw(false); }
 }
 function toggleTask(id) {

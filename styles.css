@@ -1135,3 +1135,8 @@ p.hint { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 1
 .cal-q input { width: 0; padding: 0; transition: width .25s var(--ease); }
 .cal-q:focus-within input, .cal-q input:not(:placeholder-shown) { width: 130px; }
 .cal-q { cursor: text; }
+
+/* Color propio por tarea (paleta de 30 sin repetir) */
+.tcol { --c1: light-dark(color-mix(in srgb, var(--tc) 52%, #000), color-mix(in srgb, var(--tc) 62%, #fff)); --c2: light-dark(color-mix(in srgb, var(--tc) 24%, #fff), color-mix(in srgb, var(--tc) 28%, #14201c)); }
+.tcol::before { background: var(--tc) !important; }
+.tcol .mck { border-color: var(--tc); }
