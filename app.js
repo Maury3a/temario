@@ -380,6 +380,8 @@ const ecol = e => calOpt.color === 'tarea' && e.color ? 'tcol' : tone(calOpt.col
 const tv = e => e.color ? `--tc:${e.color};` : '';
 const ck = e => `<span class="mck" data-act="toggle-task" data-id="${e.id}" role="checkbox" aria-checked="${!!e.done}" aria-label="Marcar tarea como finalizada">${icon('tick')}</span>`;
 const taskChip = (e, cls = 'mev') => `<div class="${cls} ${ecol(e)} ${e.done ? 'done' : ''}" style="${tv(e)}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}" title="${esc(e.title)} · ${esc(evTime(e))}">${ck(e)}${e.start ? `<i>${esc(e.start)}</i>` : ''}<span class="mt">${esc(e.title)}</span></div>`;
+const firstName = n => (n || '').trim().split(/\s+/)[0];
+const taskCard = e => { const c = getC(e.courseId); return `<div class="tk ${ecol(e)} ${e.done ? 'done' : ''}" style="${tv(e)}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" data-act="open-task" data-id="${e.id}" title="${esc(e.title)} · ${esc(evTime(e))}">${ck(e)}${c ? `<small class="tk-k">${esc(shortName(c))}</small>` : ''}<b class="tk-t">${esc(e.title)}</b><span class="tk-m">${esc(e.start ? evTime(e) : 'Todo el día')}</span>${e.assignee ? `<span class="tk-f">${avatar(e.assignee)}<em>${esc(firstName(e.assignee))}</em></span>` : ''}</div>`; };
 const monthBase = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + ui.cm, 1); };
 const weeksFrom = d => Math.round((addDays(d, -((d.getDay() + 6) % 7)) - weekStart(0)) / 6048e5);
 function calFocus(d) { const t = new Date(); ui.cm = (d.getFullYear() - t.getFullYear()) * 12 + d.getMonth() - t.getMonth(); ui.week = weeksFrom(d); ui.mini = null; }
@@ -390,7 +392,7 @@ function monthLike(start, nWeeks, month, maxEv) {
     const d = addDays(start, i), k = ymd(d);
     const evs = tasksOn(k);
     const dls = calOpt.showDl ? S.courses.filter(c => c.deadline === k) : [];
-    const chips = evs.slice(0, maxEv).map(e => taskChip(e)).join('');
+    const chips = evs.length ? `<div class="mcards">${evs.slice(0, maxEv).map(e => taskCard(e)).join('')}</div>` : '';
     const more = evs.length > maxEv ? `<button class="mmore" data-act="mc-day" data-id="${k}">+${evs.length - maxEv} más</button>` : '';
     const dl = dls.map(c => `<button class="mdl" draggable="true" data-drag="dl:${c.id}" data-go="curso-${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)">Entrega ${esc(shortName(c))}</button>`).join('');
     const out = month != null && d.getMonth() !== month;
@@ -417,21 +419,21 @@ function vCal() {
       const blocks = evs.map(e => {
         const a = Math.min(Math.max(toMin(e.start), H0 * 60), H1 * 60 - 30), b = Math.min(Math.max(toMin(e.end || e.start), a + 30), H1 * 60);
         const top = (a - H0 * 60) / 60 * HH, h = Math.max((b - a) / 60 * HH - 4, 30), c = getC(e.courseId);
-        return `<div class="ev ${ecol(e)} ${e.done ? 'done' : ''}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" style="${tv(e)}top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="open-task" data-id="${e.id}">${ck(e)}<b>${esc(e.title)}</b><small>${esc(evTime(e))}${c ? ' · ' + esc(shortName(c)) : ''}</small></div>`;
+        return `<div class="ev ${ecol(e)} ${e.done ? 'done' : ''}" role="button" tabindex="0" draggable="true" data-drag="ev:${e.id}" style="${tv(e)}top:${top + 2}px;height:${h}px;left:calc(${(lane.get(e.id) / w * 100).toFixed(2)}% + 4px);width:calc(${(100 / w).toFixed(2)}% - 8px);--i:${ei++}" data-act="open-task" data-id="${e.id}">${ck(e)}${c ? `<small class="tk-k">${esc(shortName(c))}</small>` : ''}<b class="tk-t">${esc(e.title)}</b><small class="tk-m">${esc(evTime(e))}</small>${e.assignee ? `<span class="tk-f">${avatar(e.assignee)}<em>${esc(firstName(e.assignee))}</em></span>` : ''}</div>`;
       }).join('');
       const now = k === tk && nowM >= H0 * 60 && nowM <= H1 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * HH}px"></div>` : '';
-      return `<div class="dcol" data-date="${k}">${blocks}${now}</div>`;
+      return `<div class="dcol ${k === tk ? 'today' : ''}" data-date="${k}">${blocks}${now}</div>`;
     }).join('');
     grid = `<div class="wk rv" style="--i:1"><div class="wk-scroll"><div class="wk-in" style="--hh:${HH}px"><div class="wk-days"><div></div>${head}</div><div class="wk-body" style="height:${(H1 - H0) * HH}px"><div class="wk-hours">${hours}</div>${cols}<div class="slot-ghost" id="ghost">${icon('plus')}</div></div></div></div></div>`;
   } else if (v === 'bisemana') {
     const ws = weekStart(ui.week), we = addDays(ws, 13);
     label = `${fShort(ws)} – ${fShort(we)} ${we.getFullYear()}`; k0 = ymd(ws); k1 = ymd(we); per = 'en estas dos semanas';
-    grid = monthLike(ws, 2, null, 6);
+    grid = monthLike(ws, 2, null, 4);
   } else {
     const b = monthBase(), first = b, last = new Date(b.getFullYear(), b.getMonth() + 1, 0), start = addDays(first, -((first.getDay() + 6) % 7));
     const weeks = Math.ceil(((first.getDay() + 6) % 7 + last.getDate()) / 7);
     label = cap(fmt(b, { month: 'long', year: 'numeric' })); k0 = ymd(first); k1 = ymd(last); per = 'este mes';
-    grid = monthLike(start, weeks, b.getMonth(), 3);
+    grid = monthLike(start, weeks, b.getMonth(), 4);
   }
   const prevL = v === 'mes' ? 'Mes anterior' : v === 'bisemana' ? 'Quincena anterior' : 'Semana anterior', nextL = v === 'mes' ? 'Mes siguiente' : v === 'bisemana' ? 'Quincena siguiente' : 'Semana siguiente';
   const seg = `<span class="seg-mini" role="group" aria-label="Vista del calendario">${CAL_VIEWS.map(([id, t]) => `<button class="${v === id ? 'on' : ''}" data-act="cal-view" data-id="${id}" aria-pressed="${v === id}">${t}</button>`).join('')}</span>`;
@@ -527,6 +529,7 @@ function draw(anim) {
   $('#view').innerHTML = out.body;
   $('#right').innerHTML = out.right || '';
   $('#wrap').classList.toggle('solo', !out.right);
+  $('#wrap').classList.toggle('calw', !!$('#view .mg, #view .wk'));
   cpopHide(); { const p = $('#ppop'); if (p) p.classList.remove('on'); }
   setNav(); badges(); renderBell();
   afterDraw(anim, prevTab);
@@ -1089,6 +1092,7 @@ const ACTS = {
   'cal-pop': (t, id) => { ui.pop = ui.pop === id ? null : id; $$('.wk-pop').forEach(p => { p.hidden = p.id !== 'pop-' + ui.pop; }); $$('[data-act=cal-pop]').forEach(b => b.classList.toggle('on', b.dataset.id === ui.pop)); },
   'cf-clear': () => { ui.cf = { course: '', status: 'all', who: '' }; draw(false); },
   'tp-close': () => tpClose(),
+  'tp-next': () => { const k = curTask(); if (!k) return; const i = SECTIONS.indexOf(k.section); tpSection(SECTIONS[(i + 1) % SECTIONS.length]); },
   'tp-done': () => { const t = curTask(); if (t) toggleTask(t.id); },
   'tp-expand': () => $('#tp').classList.toggle('wide'),
   'tp-link': () => { const t = curTask(); if (!t || ui.tpDraft) { toast('Escribe primero el título de la tarea'); return; } copyText(`${location.href.split('#')[0]}#tarea-${t.id}`, 'Enlace de la tarea copiado'); },
@@ -2110,19 +2114,30 @@ function tpClose() {
   ui.tpId = null; ui.tpDraft = null; ui.tpMore = false;
   const el = $('#tp'); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
 }
+const STAT = { 'Tareas nuevas': 'nueva', 'En curso': 'curso', 'En revisión': 'rev', 'Hecho': 'hecho' };
+const fFull = d => `${fShort(d)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function tpSection(v) {
+  const k = curTask(); if (!k || !SECTIONS.includes(v)) return;
+  tpSet({ section: v, done: v === 'Hecho' ? true : (k.section === 'Hecho' ? false : k.done), doneAt: v === 'Hecho' ? (k.doneAt || Date.now()) : 0 }, 'draw');
+  tpRender();
+}
 function tpHTML(t) {
-  const c = getC(t.courseId), m = c ? getM(c.masterId) : null, over = t.date && !t.done && t.date < ymd(), s = courseStatsSafe(c);
-  const top = `<div class="tp-top"><button class="tp-done ${t.done ? 'on' : ''}" data-act="tp-done">${icon('tick')} ${t.done ? 'Finalizada' : 'Marcar como finalizada'}</button><span class="end"><button class="tp-av" data-act="tp-focus-who" aria-label="Responsable" title="Responsable">${t.assignee ? avatar(t.assignee) : icon('userplus')}</button><button class="btn sm ghost" data-act="tp-link">${icon('link')} Compartir</button><button class="ib ${t.liked ? 'on' : ''}" data-act="tp-like" aria-label="Me gusta" aria-pressed="${!!t.liked}">${icon('thumb')}${t.liked ? '<small>1</small>' : ''}</button><button class="ib" data-act="tp-expand" aria-label="Ampliar o reducir el panel">${icon('expand')}</button><span class="pwrap"><button class="ib" data-act="tp-more" aria-label="Más acciones">${icon('more')}</button><div class="tp-menu" ${ui.tpMore ? '' : 'hidden'}><button data-act="tp-dup">${icon('copy')} Duplicar tarea</button><button class="danger" data-act="tp-del">${icon('trash')} Eliminar tarea</button></div></span><button class="ib" data-act="tp-close" aria-label="Cerrar el panel">${icon('panelx')}</button></span></div>`;
-  const banner = `<div class="tp-ban">${icon('info')} Esta tarea es visible para todo el equipo de ${esc(S.profile.app || 'TecnoTech')}.</div>`;
-  const rows = `<div class="tp-row"><label for="tp-who">Responsable</label><div class="tp-val"><span class="who">${avatar(t.assignee)}<input id="tp-who" list="tp-whol" value="${esc(t.assignee)}" placeholder="Sin asignar" autocomplete="off"></span>${t.assignee ? `<button class="ib x" data-act="tp-clear-who" aria-label="Quitar responsable">${icon('x')}</button>` : ''}<datalist id="tp-whol">${whoList().map(n => `<option value="${esc(n)}">`).join('')}</datalist><select id="tp-sec" class="tp-sec" aria-label="Sección">${SECTIONS.map(x => `<option ${x === t.section ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
-    <div class="tp-row"><label for="tp-date">Fecha de entrega</label><div class="tp-val ${over ? 'over' : ''}"><span class="dcirc">${icon('cal')}</span><input type="date" id="tp-date" value="${esc(t.date)}">${t.date ? `<button class="ib x" data-act="tp-clear-date" aria-label="Quitar fecha">${icon('x')}</button>` : ''}${t.start ? `<input type="time" id="tp-start" value="${esc(t.start)}" aria-label="Hora de inicio"><span>–</span><input type="time" id="tp-end" value="${esc(t.end)}" aria-label="Hora de fin"><button class="ib x" data-act="tp-clear-time" aria-label="Quitar hora">${icon('x')}</button>` : `<button class="lnk" data-act="tp-add-time">+ Añadir hora</button>`}</div></div>`;
-  const proj = `<div class="tp-h"><h4>Proyectos</h4><span class="cnt">${c ? 1 : 0}</span></div><div class="tp-proj"><i class="psq ${c ? tone(c.id) : 'none'}"></i><select id="tp-course" aria-label="Proyecto (curso)"><option value="">Sin proyecto</option>${ordered().map(o => `<option value="${o.id}" ${o.id === t.courseId ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${c ? `<a class="lnk" href="#curso-${c.id}">Abrir curso</a>` : ''}</div><p class="tp-cf">${c ? `Máster: <b>${esc(m ? m.name : '—')}</b> · Progreso: <b>${s.pct}%</b>${c.deadline ? ` · Entrega del curso: <b>${esc(fShort(parseYmd(c.deadline)))}</b>` : ''}` : 'No hay campos personalizados en este proyecto'}</p>`;
-  const desc = `<div class="tp-h"><h4>Descripción</h4></div><textarea id="tp-desc" class="tp-desc" rows="3" placeholder="¿De qué trata esta tarea?">${esc(t.desc)}</textarea>`;
+  const c = getC(t.courseId), m = c ? getM(c.masterId) : null, over = t.date && !t.done && t.date < ymd(), s = courseStatsSafe(c), me = S.profile.name || 'Alguien';
+  const st = STAT[t.section] || 'nueva';
+  const head = `<div class="tq-head"><i class="tq-ico tcol" style="${tv(t)}">${icon('cal')}</i><input id="tp-title" class="tq-title" value="${esc(t.title)}" placeholder="Nombre de la tarea" aria-label="Nombre de la tarea" autocomplete="off"><label class="tq-pill st-${st}"><i></i><select id="tp-sec" aria-label="Estado de la tarea">${SECTIONS.map(x => `<option ${x === t.section ? 'selected' : ''}>${x}</option>`).join('')}</select></label><span class="end"><button class="tq-avs" data-act="tp-focus-who" aria-label="Responsable" title="Responsable">${t.assignee ? avatar(t.assignee) : icon('userplus')}</button><button class="btn sm pri" data-act="tp-link">${icon('link')} Compartir</button><button class="ib" data-act="tp-expand" aria-label="Ampliar o reducir el panel">${icon('expand')}</button><span class="pwrap"><button class="ib" data-act="tp-more" aria-label="Más acciones">${icon('more')}</button><div class="tp-menu" ${ui.tpMore ? '' : 'hidden'}><button data-act="tp-dup">${icon('copy')} Duplicar tarea</button><button class="danger" data-act="tp-del">${icon('trash')} Eliminar tarea</button></div></span><button class="ib" data-act="tp-close" aria-label="Cerrar el panel">${icon('panelx')}</button></span></div>`;
+  const desc = `<h3>Descripción de la tarea</h3><textarea id="tp-desc" class="tq-desc" rows="3" placeholder="¿De qué trata esta tarea? Añade los detalles aquí.">${esc(t.desc)}</textarea>`;
+  const roles = `<h3>Responsables</h3><div class="tq-roles"><button class="tq-add" data-act="tp-focus-who"><i>${icon('plus')}</i><span>Añadir responsable</span></button><div class="tq-role">${avatar(t.assignee)}<div><input id="tp-who" list="tp-whol" value="${esc(t.assignee)}" placeholder="Sin asignar" autocomplete="off" aria-label="Responsable"><small>Responsable</small></div>${t.assignee ? `<button class="ib x" data-act="tp-clear-who" aria-label="Quitar responsable">${icon('x')}</button>` : ''}<datalist id="tp-whol">${whoList().map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>${t.created ? `<div class="tq-role">${avatar(me)}<div><b>${esc(me)}</b><small>Creador</small></div></div>` : ''}</div>`;
+  const proj = `<h3>Proyecto</h3><div class="tq-proj"><div class="tq-pk ${c ? '' : 'none'}" style="${tv(t)}"><b>${esc(c ? c.name : 'Sin proyecto')}</b><small>${c ? esc(m ? m.name : 'Curso') : 'Elige un curso'}</small></div><div class="tq-pi"><select id="tp-course" aria-label="Proyecto (curso)"><option value="">Sin proyecto</option>${ordered().map(o => `<option value="${o.id}" ${o.id === t.courseId ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select><p>${c ? `Progreso del curso: <b>${s.pct}%</b>${c.deadline ? ` · Entrega: <b>${esc(fShort(parseYmd(c.deadline)))}</b>` : ''}` : 'Vincula la tarea a un curso para ver aquí su progreso y su entrega.'}</p>${c ? `<a class="lnk" href="#curso-${c.id}">Abrir curso →</a>` : ''}</div></div>`;
   const nd = t.subs.filter(x => x.done).length;
-  const subs = `<div class="tp-h"><h4>Subtareas</h4>${t.subs.length ? `<span class="cnt">${nd}/${t.subs.length}</span>` : ''}</div><div class="tp-subs">${t.subs.map(x => `<div class="tp-sub ${x.done ? 'done' : ''}"><button class="ck" data-act="tp-sub" data-id="${x.id}" aria-pressed="${x.done}" aria-label="Marcar subtarea">${icon('tick')}</button><span>${esc(x.title)}</span><button class="ib x" data-act="tp-sub-del" data-id="${x.id}" aria-label="Eliminar subtarea">${icon('x')}</button></div>`).join('')}<label class="addline">${icon('plus')}<input id="tp-sub-in" data-enter="tp-sub-add" placeholder="Añadir subtarea (Intro para guardar)" aria-label="Nueva subtarea"></label></div>`;
-  const feed = `<div class="tp-feed">${t.comments.map(x => `<div class="tp-cm">${avatar(x.by)}<div><b>${esc(x.by)}</b> <small>${esc(fShort(new Date(x.at)))} · ${esc(pad(new Date(x.at).getHours()) + ':' + pad(new Date(x.at).getMinutes()))}</small><p>${rich(x.text)}</p></div><button class="ib x" data-act="tp-cm-del" data-id="${x.id}" aria-label="Eliminar comentario">${icon('x')}</button></div>`).join('')}${t.created ? `<div class="tp-act">${esc(S.profile.name || 'Alguien')} creó esta tarea · ${esc(fShort(new Date(t.created)))}</div>` : ''}</div>`;
+  const subs = `<h3>Subtareas${t.subs.length ? `<span class="cnt">${nd}/${t.subs.length}</span>` : ''}</h3><div class="tq-subs">${t.subs.map(x => `<div class="tp-sub ${x.done ? 'done' : ''}"><button class="ck" data-act="tp-sub" data-id="${x.id}" aria-pressed="${x.done}" aria-label="Marcar subtarea">${icon('tick')}</button><span>${esc(x.title)}</span><button class="ib x" data-act="tp-sub-del" data-id="${x.id}" aria-label="Eliminar subtarea">${icon('x')}</button></div>`).join('')}<label class="tq-subadd">${icon('plus')}<input id="tp-sub-in" data-enter="tp-sub-add" placeholder="Añadir subtarea (Intro para guardar)" aria-label="Nueva subtarea"></label></div>`;
+  const last = t.comments[t.comments.length - 1];
+  const card = `<div class="tq-card st-${st}">${last ? `<h4>Último comentario · ${esc(fShort(new Date(last.at)))}</h4><p>${rich(last.text)}</p><div class="tq-by">${avatar(last.by)}<span><b>${esc(last.by)}</b><small>${esc(fFull(new Date(last.at)))}</small></span><button class="tq-like ${t.liked ? 'on' : ''}" data-act="tp-like" aria-pressed="${!!t.liked}" aria-label="Me gusta">${t.liked ? 1 : 0} ${icon('thumb')}</button></div>` : `<h4>Sin comentarios todavía</h4><p>Escribe un comentario abajo para dejar aquí la última actualización de la tarea.</p><div class="tq-by"><span></span><button class="tq-like ${t.liked ? 'on' : ''}" data-act="tp-like" aria-pressed="${!!t.liked}" aria-label="Me gusta">${t.liked ? 1 : 0} ${icon('thumb')}</button></div>`}</div>`;
+  const date = `<div class="tq-date ${over ? 'over' : ''}"><span class="dcirc">${icon('cal')}</span><div><input type="date" id="tp-date" value="${esc(t.date)}" aria-label="Fecha de entrega">${t.date ? `<button class="ib x" data-act="tp-clear-date" aria-label="Quitar fecha">${icon('x')}</button>` : ''}</div><div class="tq-time">${t.start ? `<input type="time" id="tp-start" value="${esc(t.start)}" aria-label="Hora de inicio"><span>–</span><input type="time" id="tp-end" value="${esc(t.end)}" aria-label="Hora de fin"><button class="ib x" data-act="tp-clear-time" aria-label="Quitar hora">${icon('x')}</button>` : `<button class="lnk" data-act="tp-add-time">+ Añadir hora</button>`}</div></div>`;
+  const evts = [...t.comments.map(x => ({ at: x.at, k: 'cm', x })), ...(t.done && t.doneAt ? [{ at: t.doneAt, k: 'done' }] : []), ...(t.created ? [{ at: t.created, k: 'new' }] : [])].sort((p, q) => q.at - p.at);
+  const tl = `<div class="tq-tl">${evts.map(v => v.k === 'cm' ? `<div class="tq-ti cm"><i></i><div><b>${esc(v.x.by)} comentó</b><small>${esc(fFull(new Date(v.at)))}</small><p>${rich(v.x.text)}</p></div><button class="ib x" data-act="tp-cm-del" data-id="${v.x.id}" aria-label="Eliminar comentario">${icon('x')}</button></div>` : `<div class="tq-ti ${v.k}"><i></i><div><b>${v.k === 'done' ? 'Tarea finalizada' : esc(me) + ' creó la tarea'}</b><small>${esc(fFull(new Date(v.at)))}</small></div></div>`).join('')}</div>`;
+  const side = `<aside class="tq-side"><div class="tq-st st-${st}"><h2>${esc(t.section)}</h2><button class="btn sm line" data-act="tp-next">Actualizar estado</button></div><button class="tp-done wide ${t.done ? 'on' : ''}" data-act="tp-done">${icon('tick')} ${t.done ? 'Finalizada' : 'Marcar como finalizada'}</button>${card}${date}<h5>Actividad</h5>${tl}</aside>`;
   const comp = `<div class="tp-comp"><textarea id="tp-cm" rows="2" placeholder="Agrega un comentario (Ctrl+Intro para enviar)"></textarea><button class="btn sm pri" data-act="tp-comment" aria-label="Enviar comentario">${icon('send')}</button></div>`;
-  return `${top}<div class="tp-body">${banner}<input id="tp-title" class="tp-title" value="${esc(t.title)}" placeholder="Escribe el nombre de la tarea" aria-label="Nombre de la tarea" autocomplete="off">${rows}${proj}${desc}${subs}${feed}</div>${comp}`;
+  return `<div class="tq">${head}<div class="tp-body tq-body"><main class="tq-main">${desc}${roles}${proj}${subs}</main>${side}</div>${comp}</div>`;
 }
 const courseStatsSafe = c => c ? courseStats(c) : { pct: 0 };
 function tpRender() {
@@ -2138,7 +2153,7 @@ function tpField(t, fin) {
     case 'tp-title': tpSet({ title: t.value.trim() ? t.value : k.title }); if (fin) { if (!t.value.trim() && !ui.tpDraft) t.value = k.title; draw(false); } break;
     case 'tp-desc': tpSet({ desc: t.value }); break;
     case 'tp-who': tpSet({ assignee: t.value.trim() }); if (fin) { draw(false); tpRender(); } break;
-    case 'tp-sec': tpSet({ section: t.value, done: t.value === 'Hecho' ? true : (k.section === 'Hecho' ? false : k.done), doneAt: t.value === 'Hecho' ? (k.doneAt || Date.now()) : 0 }, 'draw'); tpRender(); break;
+    case 'tp-sec': tpSection(t.value); break;
     case 'tp-date': tpSet({ date: t.value }, 'draw'); if (t.value) calFocus(parseYmd(t.value)); tpRender(); break;
     case 'tp-start': { let end = k.end; if (!end || toMin(end) <= toMin(t.value)) { const e0 = Math.min(toMin(t.value) + 60, 24 * 60 - 1); end = `${pad(Math.floor(e0 / 60))}:${pad(e0 % 60)}`; } tpSet({ start: t.value, end }, 'draw'); if (fin) tpRender(); break; }
     case 'tp-end': if (toMin(t.value) <= toMin(k.start)) { toast('La hora de fin debe ser posterior al inicio'); t.value = k.end; return; } tpSet({ end: t.value }, 'draw'); break;

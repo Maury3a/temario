@@ -40,6 +40,8 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Calendario y tareas rediseñados**: en la vista mensual (y quincena) las tareas son tarjetas altas con degradado, curso, título, hora y responsable; en la semana, bloques con el mismo diseño y la columna de hoy resaltada. El calendario ocupa todo el ancho (perfil y próximas citas pasan debajo). El panel de la tarea tiene dos columnas: descripción, responsables, proyecto y subtareas a la izquierda; estado, último comentario, fecha y actividad a la derecha.
+
 - **Tareas del calendario más claras**: letras blancas, chips más altos y cuadrados, colores más vivos; el círculo de finalizar solo aparece al pasar el ratón, y las tareas finalizadas se oscurecen y conservan el tick. Corregido: marcar una tarea desde el círculo ahora se guarda aunque el panel esté cerrado.
 
 - **Color propio por tarea**: cada tarea del calendario recibe un color de una paleta de 30 tonos, elegido al azar pero sin repetir: no vuelve a salir un color hasta haber usado los 30. Las tareas anteriores también lo reciben. Se puede volver a colorear por curso o sección en Opciones.
