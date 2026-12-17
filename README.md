@@ -38,7 +38,10 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 | `store.js` | Guardado: GitHub (rama `datos`) o base de datos de Claude, fusión de cambios, papelera |
 | `app.js` | Vistas, formularios, acciones, incidencias y auditoría de PDF |
 
-## Novedades (diciembre 2026)
+## Novedades
+
+- **Nueva pantalla de inicio (pestaña «Inicio»)**: home tipo gestor de proyectos con saludo, accesos grandes a Cursos y Tareas, cursos «En marcha» y «Más avanzados» como tarjetas de color, «Mi trabajo» con pestañas (por hacer, incidencias, checklists, hechas), actividad semanal, progreso total, agenda de la semana y un panel de widgets (hoy, gauge de epígrafes, gráfico de actividad, próxima entrega, cursos por máster, incidencias y vídeos). Es la página por defecto; el Panel de siempre sigue en su pestaña.
+ (diciembre 2026)
 
 - **Cada curso es una tarea del calendario**: en su fecha de entrega aparece como tarjeta alta con su propio color (de la paleta de 30, sin repetir), el máster, el nombre, el % de progreso y el propietario. Se arrastra para cambiar la fecha, el círculo la marca como terminada y al hacer clic abre el curso. Las tareas sueltas siguen funcionando igual.
 

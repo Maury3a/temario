@@ -139,6 +139,109 @@ function todaySec() {
 const rightHome = () => miniCal({ home: true }) + profile(ringsAll()) + upcomingSec(3, 'Próximas citas');
 const rightDefault = (today = false) => profile(ringsAll()) + (today ? todaySec() : upcomingSec(5, 'Próximas citas'));
 
+
+/* ---------- Vista: Inicio (home tipo gestor de proyectos con widgets) ---------- */
+Object.assign(ui, { hw: 'todo', hwk: 0, hr: 14 });
+const agoText = ts => { if (!ts) return 'sin cambios'; const n = dayDiff(new Date(), new Date(ts)); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
+const leftText = d => { if (!d) return 'Sin entrega'; const n = dayDiff(parseYmd(d), new Date()); return n < 0 ? `Vencido (${-n} d)` : n === 0 ? 'Entrega hoy' : n === 1 ? 'Mañana' : `${n} días`; };
+const fmtN2 = n => Number(n).toLocaleString('es-ES');
+const hmColor = c => { if (!c.color) c.color = nextTaskColor(S.settings); return c.color; };
+const hmWho = c => c.propietario || S.profile.name || '';
+function hmCourseCard(c, solid) {
+  const s = courseStats(c), m = getM(c.masterId), who = hmWho(c);
+  return `<a class="hm-c ${solid ? 'solid' : ''}" style="--tc:${hmColor(c)}" href="#curso-${c.id}"><small>${esc(m ? m.name : 'Sin máster')}</small><div class="hm-c-r"><b>${esc(c.name)}</b><em>${s.pct}%</em></div><div class="hm-c-f">${who ? avatar(who) : '<span></span>'}<span class="hm-pill">${icon('clock')} ${esc(leftText(c.deadline))}</span></div></a>`;
+}
+function hmArc(cx, cy, r, a0, a1) {
+  const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy - r * Math.sin(a * Math.PI / 180)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${Math.abs(a0 - a1) > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+function hmTicks(pct, n, r1, r2, cx) {
+  return Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI - Math.PI / 2, on = i < Math.round(pct / 100 * n); return `<line class="${on ? 'on' : ''}" x1="${(cx + r1 * Math.cos(a)).toFixed(1)}" y1="${(cx + r1 * Math.sin(a)).toFixed(1)}" x2="${(cx + r2 * Math.cos(a)).toFixed(1)}" y2="${(cx + r2 * Math.sin(a)).toFixed(1)}"/>`; }).join('');
+}
+function hmWave(vals, w, h) {
+  const max = Math.max(1, ...vals), st = w / (vals.length - 1), y = v => h - 4 - v / max * (h - 8);
+  let d = `M0 ${y(vals[0]).toFixed(1)}`;
+  vals.slice(1).forEach((v, i) => { const x0 = i * st, x1 = (i + 1) * st, mx = (x0 + x1) / 2; d += `C${mx.toFixed(1)} ${y(vals[i]).toFixed(1)} ${mx.toFixed(1)} ${y(v).toFixed(1)} ${x1.toFixed(1)} ${y(v).toFixed(1)}`; });
+  return d;
+}
+const logByDay = () => { const o = {}; for (const l of S.log) o[l.d] = (o[l.d] || 0) + 1; return o; };
+function hmRows(tab) {
+  const m = c => (getM(c.masterId) || {}).name || 'Sin máster';
+  if (tab === 'todo' || tab === 'done') {
+    const list = S.events.filter(e => tab === 'done' ? e.done : !e.done).sort((a, b) => tab === 'done' ? (b.doneAt || 0) - (a.doneAt || 0) : (a.date || '9').localeCompare(b.date || '9') || (a.created || 0) - (b.created || 0));
+    return { n: list.length, all: '#calendario', rows: list.slice(0, 6).map(e => { const c = getC(e.courseId), nd = e.subs.filter(x => x.done).length; return `<button class="hm-row" data-act="open-task" data-id="${e.id}"><span class="hm-r1"><small>${esc(c ? `${m(c)} / ${c.name}` : 'Sin proyecto')}</small><b>${esc(e.title)}</b></span><span class="hm-r2">${e.subs.length ? `${icon('list')} ${nd}/${e.subs.length}` : ''}</span><span class="hm-r3">${e.assignee ? avatar(e.assignee) : ''}</span><span class="hm-r4">${e.date ? esc(cap(fShort(parseYmd(e.date)))) : 'Sin fecha'}</span><span class="hm-r5">${icon('more')}</span></button>`; }).join('') };
+  }
+  if (tab === 'inc') {
+    const list = AU.incs.filter(i => !i.done && !i.superseded && AU.list.some(a => a.id === i.aid && !a._del));
+    return { n: list.length, all: '#incidencias', rows: list.slice(0, 6).map(i => { const a = AU.list.find(x => x.id === i.aid); return `<button class="hm-row" data-go="auditoria-${i.aid}"><span class="hm-r1"><small>${esc(a ? a.title : 'Auditoría')} / ${esc(i.categoria || 'Incidencia')}</small><b>${esc(incTitle(i))}</b></span><span class="hm-r2">${i.code ? esc(i.code) : ''}</span><span class="hm-r3"></span><span class="hm-r4">${esc(i.ud || i.parte || '')}</span><span class="hm-r5">${icon('arrow')}</span></button>`; }).join('') };
+  }
+  const list = S.courses.filter(c => c.checklist.some(k => !k.done));
+  return { n: list.length, all: '#pendientes', rows: list.slice(0, 6).map(c => { const k = c.checklist.length, kd = c.checklist.filter(x => x.done).length; return `<button class="hm-row" data-go="curso-${c.id}"><span class="hm-r1"><small>${esc(m(c))}</small><b>${esc(c.name)}</b></span><span class="hm-r2">${icon('list')} ${kd}/${k}</span><span class="hm-r3">${hmWho(c) ? avatar(hmWho(c)) : ''}</span><span class="hm-r4">${c.deadline ? esc(cap(fShort(parseYmd(c.deadline)))) : 'Sin entrega'}</span><span class="hm-r5">${icon('arrow')}</span></button>`; }).join('') };
+}
+function vHome() {
+  const now = new Date(), first = (S.profile.name || '').split(' ')[0] || '', hr = now.getHours(), tk = ymd();
+  const hello = hr < 13 ? 'Buenos días' : hr < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const openT = S.events.filter(e => !e.done).length;
+  const top = `<div class="hm-top rv" style="--i:0"><div class="hm-hello"><h1>${hello}${first ? ', ' + esc(first) : ''}</h1><small>${esc(cap(fmt(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })))}</small></div><div class="hm-big"><a href="#masteres"><i>${icon('arrow')}</i><span><b>Cursos</b><sup>${S.courses.length}</sup></span></a><a href="#calendario"><i>${icon('arrow')}</i><span><b>Tareas</b><sup>${openT}</sup></span></a></div></div>`;
+  if (!S.courses.length) return { title: '', bare: true, body: `<div class="hm">${top}${demoBar()}${emptyStart()}</div>` };
+
+  const act = S.courses.filter(c => !courseStats(c).done).sort((a, b) => (a.deadline || '9') < (b.deadline || '9') ? -1 : (a.deadline || '9') > (b.deadline || '9') ? 1 : b.updatedAt - a.updatedAt);
+  const adv = [...S.courses].filter(c => !courseStats(c).done).sort((a, b) => courseStats(b).pct - courseStats(a).pct || b.updatedAt - a.updatedAt);
+  const lineUp = act.slice(0, 2).map((c, i) => hmCourseCard(c, i === 0)).join('') + `<button class="hm-c hm-add" data-act="new-course">${icon('plus')}<span>Añadir curso</span></button>`;
+  const trend = adv.slice(0, 3).map((c, i) => { const s = courseStats(c), m = getM(c.masterId), who = hmWho(c); return `<a class="hm-c ${i === 0 ? 'solid' : ''}" style="--tc:${hmColor(c)}" href="#curso-${c.id}"><small>${esc(m ? m.name : 'Sin máster')}</small><div class="hm-c-r"><b>${esc(c.name)}</b><em>${s.pct}%</em></div><div class="hm-c-f">${who ? avatar(who) : '<span></span>'}<span class="hm-pill">${icon('clock')} ${esc(agoText(c.updatedAt))}</span></div></a>`; }).join('');
+  const tabs = [['todo', 'Por hacer'], ['inc', 'Incidencias'], ['pend', 'Checklists'], ['done', 'Hechas']];
+  const data = Object.fromEntries(tabs.map(([k]) => [k, hmRows(k)]));
+  const cur = data[ui.hw] || data.todo;
+  const work = `<div class="hm-sec rv" style="--i:3"><div class="hm-h"><h2>Mi trabajo <sup>${data.todo.n}</sup></h2><a class="hm-more" href="${cur.all}">Ver todo ${icon('arrow')}</a></div><div class="hm-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${ui.hw === k}" class="${ui.hw === k ? 'on' : ''}" data-act="hw-tab" data-id="${k}">${l}<em>${data[k].n}</em></button>`).join('')}</div><div class="hm-rows">${cur.rows || ''}${cur.n ? '' : '<p class="hm-empty">Nada por aquí. ¡Buen trabajo!</p>'}</div></div>`;
+
+  /* columna derecha */
+  const byDay = logByDay();
+  const wk = Array.from({ length: 7 }, (_, i) => byDay[ymd(addDays(now, i - 6))] || 0);
+  const prev = Array.from({ length: 7 }, (_, i) => byDay[ymd(addDays(now, i - 13))] || 0);
+  const sw = wk.reduce((x, y) => x + y, 0), sp = prev.reduce((x, y) => x + y, 0), dl = sp ? Math.round((sw - sp) / sp * 100) : sw;
+  const weekly = `<div class="hm-w lime rv" style="--i:1"><span class="hm-chip">${dl >= 0 ? '+' : ''}${dl}${sp ? '%' : ''}</span><svg viewBox="0 0 90 56" class="hm-wave" aria-hidden="true"><path d="${hmWave(wk, 90, 56)}"/></svg><div><b>Actividad semanal</b><span>${plural(sw, 'acción', 'acciones')}</span></div></div>`;
+  const ts = S.courses.map(c => courseStats(c).pct), avg = Math.round(ts.reduce((x, y) => x + y, 0) / ts.length), tv2 = totals(S.courses);
+  const epW = S.log.filter(l => l.k === 'e' && l.d >= ymd(addDays(now, -6))).length;
+  const prog = `<div class="hm-w pink rv" style="--i:2"><span class="hm-chip">+${epW}</span><svg viewBox="0 0 110 110" class="hm-ticks" aria-hidden="true">${hmTicks(avg, 60, 38, 52, 55)}<text x="55" y="61" text-anchor="middle">${avg}%</text></svg><div><b>Progreso total</b><span>${plural(S.courses.length, 'curso', 'cursos')} · ${epW} epígrafes esta semana</span></div></div>`;
+  const ws = weekStart(ui.hwk), days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  let nT = 0, nD = 0, hrs = 0;
+  const cols = days.map(d => {
+    const k = ymd(d), evs = S.events.filter(e => e.date === k), dls = S.courses.filter(c => c.deadline === k);
+    const timed = evs.filter(e => e.start).map(e => { const a = Math.max(toMin(e.start), 420), b = Math.min(Math.max(toMin(e.end || e.start), a + 20), 1260); hrs += (toMin(e.end || e.start) - toMin(e.start)) / 60; nT++; return `<i class="${e.done ? 'done' : ''}" style="--tc:${e.color || '#7C9A82'};top:${((a - 420) / 840 * 100).toFixed(1)}%;height:${Math.max((b - a) / 840 * 100, 6).toFixed(1)}%" title="${esc(e.title)} · ${esc(evTime(e))}" data-act="open-task" data-id="${e.id}"></i>`; }).join('');
+    const free = [...evs.filter(e => !e.start).map(e => { nT++; return `<i class="${e.done ? 'done' : ''}" style="--tc:${e.color || '#7C9A82'}" title="${esc(e.title)}" data-act="open-task" data-id="${e.id}"></i>`; }), ...dls.map(c => { nD++; return `<i class="dl" style="--tc:${hmColor(c)}" title="Entrega: ${esc(c.name)}" data-go="curso-${c.id}"></i>`; })].join('');
+    return `<div class="hm-d ${k === tk ? 'today' : ''}"><div class="hm-dh"><small>${esc(fmt(d, { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b></div><div class="hm-db"><div class="hm-bars">${timed}</div><div class="hm-free">${free}</div></div></div>`;
+  }).join('');
+  const agenda = `<div class="hm-w plain rv" style="--i:3"><div class="hm-h"><h2>Agenda de la semana</h2><span class="hm-nav"><button data-act="hwk" data-id="-1" aria-label="Semana anterior">${icon('chev-l')}</button><span>${esc(fShort(days[0]))} – ${esc(fShort(days[6]))}</span><button data-act="hwk" data-id="1" aria-label="Semana siguiente">${icon('chev-r')}</button></span></div><div class="hm-wk">${cols}</div><div class="hm-tot"><b>Total:</b> <span>${plural(nT, 'tarea', 'tareas')}</span> <em>${nD ? plural(nD, 'entrega', 'entregas') : 'sin entregas'}${hrs ? ` · ${String(Math.round(hrs * 10) / 10).replace('.', ',')} h con hora` : ''}</em></div></div>`;
+
+  /* widgets */
+  const pe = pctOf(tv2.ed, tv2.e), ang = 180 - (100 - pe) / 100 * 180, np = [150 + 84 * Math.cos(ang * Math.PI / 180), 150 - 84 * Math.sin(ang * Math.PI / 180)];
+  const gauge = `<div class="hm-w dark"><div class="hm-wt"><b>Epígrafes</b><small>Hechos sobre el total</small></div><div class="hm-big2">${fmtN2(tv2.ed)}<small>/ ${fmtN2(tv2.e)}</small></div><div class="hm-up">+${epW} esta semana</div><svg viewBox="0 0 300 180" class="hm-gauge" aria-hidden="true">${pe < 100 ? `<path class="o" d="${hmArc(150, 150, 118, 180, Math.max(ang + 2, 2))}"/>` : ''}${pe > 0 ? `<path class="g" d="${hmArc(150, 150, 118, pe < 100 ? ang - 2 : 180, 0)}"/>` : ''}<line x1="150" y1="150" x2="${np[0].toFixed(1)}" y2="${np[1].toFixed(1)}"/><circle cx="150" cy="150" r="7"/><text class="g" x="268" y="171" text-anchor="end">${pe}%</text><text class="o" x="32" y="171">${100 - pe}%</text></svg></div>`;
+  const N = ui.hr, series = Array.from({ length: N }, (_, i) => byDay[ymd(addDays(now, i - N + 1))] || 0), tot = series.reduce((x, y) => x + y, 0);
+  const prevT = Array.from({ length: N }, (_, i) => byDay[ymd(addDays(now, i - 2 * N + 1))] || 0).reduce((x, y) => x + y, 0), dd = prevT ? Math.round((tot - prevT) / prevT * 100) : tot;
+  const mx = Math.max(1, ...series), pts = series.map((v, i) => [i / (N - 1) * 300, 150 - v / mx * 110]), line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+  const chart = `<div class="hm-w dark"><div class="hm-wt"><b>Actividad</b><small>Cambios registrados</small></div><div class="hm-big2">${fmtN2(tot)}</div><div class="hm-up ${dd < 0 ? 'neg' : ''}">${dd >= 0 ? '+' : ''}${dd}${prevT ? '%' : ''} vs. periodo anterior</div><svg viewBox="0 0 300 170" class="hm-line" aria-hidden="true"><defs><linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs><path class="a" d="${line}L300 160L0 160Z"/><path class="l" d="${line}"/></svg><div class="hm-rg">${[[7, '7D'], [14, '14D'], [30, '1M']].map(([n, l]) => `<button class="${N === n ? 'on' : ''}" data-act="hr" data-id="${n}">${l}</button>`).join('')}</div></div>`;
+  const nx = S.courses.filter(c => c.deadline && !courseStats(c).done).sort((a, b) => a.deadline < b.deadline ? -1 : 1)[0];
+  let next;
+  if (nx) { const n = dayDiff(parseYmd(nx.deadline), now), st = courseStats(nx), late = n < 0, urg = n >= 0 && n <= 3; next = `<div class="hm-w dark"><div class="hm-wt row"><small>HOY · ${esc(fShort(now).toUpperCase())}</small><small>ENTREGA · ${esc(fShort(parseYmd(nx.deadline)).toUpperCase())}</small></div><div class="hm-fl ${late ? 'late' : urg ? 'urg' : ''}"><i style="width:${st.pct}%"></i><b style="left:${st.pct}%">${icon('tick')}</b></div><div class="hm-wt row"><span class="hm-st">${late ? 'VENCIDA' : urg ? 'URGENTE' : 'EN PLAZO'}</span><small>Progreso ${st.pct}%</small></div><a class="hm-nx" href="#curso-${nx.id}"><b>${esc(nx.name)}</b><small>${esc(leftText(nx.deadline))}</small></a></div>`; }
+  else next = `<div class="hm-w dark"><div class="hm-wt"><b>Próxima entrega</b><small>Nada programado</small></div><p class="hm-empty">Pon una fecha de entrega en la portada de un curso.</p></div>`;
+  const byM = S.masters.map((m, i) => ({ m, n: S.courses.filter(c => c.masterId === m.id).length, col: TASK_COLORS[(i * 7 + 3) % TASK_COLORS.length] })).filter(x => x.n), noM = S.courses.filter(c => !getM(c.masterId)).length;
+  if (noM) byM.push({ m: { name: 'Sin máster' }, n: noM, col: '#8E9299' });
+  byM.sort((x, y) => y.n - x.n);
+  if (byM.length > 5) { const rest = byM.splice(4); byM.push({ m: { name: 'Otros másteres' }, n: rest.reduce((s, x) => s + x.n, 0), col: '#B8BCB6' }); }
+  const mTot = S.courses.length;
+  const masters = `<div class="hm-w light"><div class="hm-wt"><b>Cursos por máster</b></div><div class="hm-big2 s">${mTot}<small>cursos · ${plural(S.masters.length, 'máster', 'másteres')}</small></div><div class="hm-seg">${byM.map(x => `<i style="flex:${x.n};background:${x.col}" title="${esc(x.m.name)}: ${x.n}"></i>`).join('')}</div><div class="hm-leg">${byM.slice(0, 6).map(x => `<span><i style="background:${x.col}"></i><em>${esc(x.m.name)}</em><b>${x.n}</b></span>`).join('')}</div></div>`;
+  const incAll = AU.incs.filter(i => !i.superseded && AU.list.some(a => a.id === i.aid && !a._del)), incOpen = incAll.filter(i => !i.done).length, incPct = pctOf(incAll.length - incOpen, incAll.length);
+  const incs = `<div class="hm-w dark red"><div class="hm-wt row"><b>Incidencias</b><small>${incOpen} abiertas</small></div><div class="hm-big2">${incPct}<small>% resueltas</small></div><svg viewBox="0 0 300 70" class="hm-rule" aria-hidden="true">${Array.from({ length: 50 }, (_, i) => `<line class="${i < incPct / 2 ? 'on' : ''}" x1="${6 + i * 5.9}" y1="${i % 5 === 0 ? 8 : 16}" x2="${6 + i * 5.9}" y2="62"/>`).join('')}</svg><div class="hm-wt row"><small>0</small><small>${incAll.length} en total</small><small>100</small></div></div>`;
+  const vp = pctOf(tv2.vd, tv2.v);
+  const vids = `<div class="hm-w light"><div class="hm-wt"><b>Vídeos</b><small>${plural(tv2.vd, 'insertado', 'insertados')} de ${tv2.v}</small></div><div class="hm-vring">${ring(vp, 112, 12, 'hm-ring')}<b>${vp}%</b></div><div class="hm-leg one"><span><i style="background:var(--mint-d)"></i>Insertados<b>${tv2.vd}</b></span><span><i style="background:#c9cfc9"></i>Pendientes<b>${tv2.v - tv2.vd}</b></span><span><i style="background:#f0a02a"></i>Hechos con IA<b>${tv2.ai}</b></span></div></div>`;
+  const todayN = S.events.filter(e => e.date === tk && !e.done).length, todayD = S.courses.filter(c => c.deadline === tk).length;
+  const today = `<div class="hm-w sun"><small>${esc(cap(fmt(now, { weekday: 'long' })))}</small><div class="hm-day">${now.getDate()}</div><b>${esc(cap(fmt(now, { month: 'long' })))}</b><p>${plural(todayN, 'tarea', 'tareas')} · ${todayD ? plural(todayD, 'entrega', 'entregas') : 'sin entregas'}</p></div>`;
+
+  const body = `<div class="hm">${top}${demoBar()}<div class="hm-grid"><div class="hm-main"><div class="hm-sec rv" style="--i:1"><div class="hm-h"><h2>En marcha <sup>${act.length}</sup></h2></div><div class="hm-cards">${lineUp}</div></div><div class="hm-sec rv" style="--i:2"><div class="hm-h"><h2>Más avanzados <sup>${Math.min(3, adv.length)}</sup></h2></div><div class="hm-cards">${trend}</div></div>${work}</div><aside class="hm-side">${weekly}${prog}${agenda}</aside></div><div class="hm-sec rv" style="--i:4"><div class="hm-h"><h2>Resumen</h2></div><div class="hm-widgets">${today}${gauge}${chart}${next}${masters}${incs}${vids}</div></div></div>`;
+  return { title: '', bare: true, body };
+}
+
 /* ---------- Vista: Panel ---------- */
 function vPanel() {
   const rc = recent(), first = (S.profile.name || '').split(' ')[0];
@@ -513,7 +616,7 @@ function vNotes() {
   return { title: 'Anotaciones', sub: `${plural(all.length, 'nota', 'notas')} · ${plural(all.filter(x => x.n.pin).length, 'fijada', 'fijadas')}`, body, right: rightDefault() };
 }
 
-const VIEWS = { panel: vPanel, masteres: vMasters, curso: vCourse, calendario: vCal, videos: vVideos, pendientes: vPend, notas: vNotes, incidencias: vInc, auditoria: vAudit };
+const VIEWS = { inicio: vHome, panel: vPanel, masteres: vMasters, curso: vCourse, calendario: vCal, videos: vVideos, pendientes: vPend, notas: vNotes, incidencias: vInc, auditoria: vAudit };
 
 /* ---------- Dibujo y animación ---------- */
 let booted = false, navPlaced = false;
@@ -547,6 +650,7 @@ function draw(anim) {
   $('#view').innerHTML = out.body;
   $('#right').innerHTML = out.right || '';
   $('#wrap').classList.toggle('solo', !out.right);
+  document.body.classList.toggle('bare', !!out.bare);
   $('#wrap').classList.toggle('calw', !!$('#view .mg, #view .wk'));
   cpopHide(); { const p = $('#ppop'); if (p) p.classList.remove('on'); }
   setNav(); badges(); renderBell();
@@ -627,7 +731,7 @@ function readHash() {
   if (h.startsWith('master-')) return ['masteres', h.slice(7)];
   if (h.startsWith('auditoria-')) return ['auditoria', h.slice(10)];
   if (h.startsWith('tarea-')) return ['calendario', 'tarea:' + h.slice(6)];
-  return [VIEWS[h] && h !== 'curso' && h !== 'auditoria' ? h : 'panel', null];
+  return [VIEWS[h] && h !== 'curso' && h !== 'auditoria' ? h : 'inicio', null];
 }
 function go(hash) { if (location.hash.slice(1) === hash) route(); else location.hash = hash; }
 function route() {
@@ -988,6 +1092,9 @@ const ACTS = {
     });
   },
   'new-course': (t, id) => courseForm(null, id),
+  'hw-tab': (t, id) => { ui.hw = id; draw(false); },
+  hwk: (t, id) => { ui.hwk += +id; draw(false); },
+  hr: (t, id) => { ui.hr = +id; draw(false); },
   'sync-help': () => syncForm(),
   'sync-off': () => { ask('Quitar la clave', 'Este navegador dejará de sincronizarse con GitHub. Los datos que ya están en GitHub no se tocan y puedes volver a conectar la clave cuando quieras.', 'Quitar clave', () => { Store.disconnect(); closeModal(); toast('Clave quitada de este navegador'); }); },
   'mv-toggle': (t, id) => { const el = t.closest('.mv'); const on = !el.classList.contains('open'); el.classList.toggle('open', on); t.setAttribute('aria-expanded', on); if (on) ui.mvOpen.add(id); else ui.mvOpen.delete(id); },
