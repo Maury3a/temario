@@ -2085,8 +2085,8 @@ const curTask = () => S.events.find(e => e.id === ui.tpId) || ui.tpDraft || null
 const whoList = () => [...new Set([S.profile.name, ...S.events.map(e => e.assignee), ...S.events.flatMap(e => e.comments.map(c => c.by))].filter(Boolean))];
 const avatar = name => { const p = S.profile; return name && name === p.name && p.photo ? `<span class="av" style="background-image:url('${esc(p.photo)}')"></span>` : `<span class="av">${esc(initials(name || '?'))}</span>`; };
 const rich = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>');
-function tpSet(patch, then) {
-  const t = curTask(); if (!t) return;
+function tpSet(patch, then, task) {
+  const t = task || curTask(); if (!t) return;
   Object.assign(t, patch);
   if (ui.tpDraft === t && t.title.trim()) { if (!t.color) t.color = nextTaskColor(S.settings); S.events.push(t); ui.tpDraft = null; }
   if (!ui.tpDraft) { persist(); if (then === 'draw') draw(false); }
@@ -2095,7 +2095,7 @@ function toggleTask(id) {
   const t = S.events.find(e => e.id === id) || (ui.tpDraft && ui.tpDraft.id === id ? ui.tpDraft : null); if (!t) return;
   if (ui.tpDraft === t && !t.title.trim()) { toast('Escribe primero el título de la tarea'); return; }
   const done = !t.done;
-  tpSet({ done, doneAt: done ? Date.now() : 0, section: done ? 'Hecho' : (t.section === 'Hecho' ? 'Tareas nuevas' : t.section) });
+  tpSet({ done, doneAt: done ? Date.now() : 0, section: done ? 'Hecho' : (t.section === 'Hecho' ? 'Tareas nuevas' : t.section) }, undefined, t);
   draw(false); if (ui.tpId === id) tpRender();
   if (done) toast('Tarea finalizada', true);
 }

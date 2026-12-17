@@ -1136,7 +1136,37 @@ p.hint { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 1
 .cal-q:focus-within input, .cal-q input:not(:placeholder-shown) { width: 130px; }
 .cal-q { cursor: text; }
 
-/* Color propio por tarea (paleta de 30 sin repetir) */
-.tcol { --c1: light-dark(color-mix(in srgb, var(--tc) 52%, #000), color-mix(in srgb, var(--tc) 62%, #fff)); --c2: light-dark(color-mix(in srgb, var(--tc) 24%, #fff), color-mix(in srgb, var(--tc) 28%, #14201c)); }
-.tcol::before { background: var(--tc) !important; }
-.tcol .mck { border-color: var(--tc); }
+/* Color propio por tarea (paleta de 30 sin repetir): relleno vivo y texto claro u oscuro según el fondo */
+.tcol { --tv: var(--tc); }
+@supports (color: oklch(from red l c h)) { .tcol { --tv: oklch(from var(--tc) calc(l + .02) calc(c * 1.7) h); } }
+.tcol { --c2: light-dark(color-mix(in srgb, var(--tv) 82%, #fff), color-mix(in srgb, var(--tv) 94%, #000)); --c1: #111a16; color: var(--c1); }
+@supports (color: oklch(from red l c h)) { .tcol { --c1: oklch(from var(--c2) clamp(0, (0.64 - l) * 1000, 1) 0 0); } }
+.tcol small { color: inherit; opacity: .78; }
+.tcol::before { background: color-mix(in srgb, var(--c1) 38%, transparent) !important; }
+.tcol .mck { border-color: var(--c1); }
+
+/* Círculo de finalizar: solo al pasar el ratón; en las tareas hechas queda el tick fijo y la tarea se oscurece */
+.mev .mck, .pi .mck { width: 0; margin-right: -5px; border-width: 0; opacity: 0; overflow: hidden; transition: width .18s var(--ease), margin .18s var(--ease), opacity .15s, background .2s, color .2s; }
+.mev:hover .mck, .pi:hover .mck, .mev:focus-visible .mck, .pi:focus-visible .mck, .mev .mck:focus-visible { width: 16px; margin-right: 0; border-width: 1.6px; opacity: 1; }
+.ev .mck { opacity: 0; transition: opacity .15s, background .2s, color .2s; }
+.ev:hover .mck, .ev:focus-visible .mck, .ev .mck:focus-visible { opacity: 1; }
+.mev.done .mck, .pi.done .mck, .ev.done .mck { width: 16px; margin-right: 0; opacity: 1; background: transparent; color: var(--c1); border-width: 1.6px; border-color: transparent; }
+.mev.done:hover .mck, .pi.done:hover .mck, .ev.done:hover .mck { border-color: var(--c1); }
+.mev.done, .ev.done, .tl-ev.done, .pi.done { opacity: 1; filter: brightness(.58) saturate(.8); }
+.tcol.done { filter: none; --c2: color-mix(in srgb, var(--tv) 38%, #000); }
+.tcol.done .mt, .tcol.done b { opacity: .88; }
+.mev.done .mt, .ev.done b, .tl-ev.done b, .pi.done .mt { text-decoration: none; }
+
+/* Tareas: letras blancas, algo más altas y más cuadradas */
+.tcol { --c1: #fff; --c2: light-dark(color-mix(in srgb, var(--tv) 78%, #000), color-mix(in srgb, var(--tv) 74%, #000)); }
+.tcol.done { --c2: color-mix(in srgb, var(--tv) 34%, #000); }
+.mev { padding: 6px 8px 6px 11px; border-radius: 5px; font-size: 13px; line-height: 1.35; }
+.mev::before { top: 5px; bottom: 5px; border-radius: 2px; }
+.mev i { font-size: 12px; }
+.ev { border-radius: 6px; padding-top: 9px; padding-bottom: 9px; }
+.ev b { font-size: 13.5px; }
+.ev small { font-size: 12px; }
+.wk-pop .pi { padding: 8px 10px; border-radius: 6px; font-size: 13.5px; }
+.tl-ev { border-radius: 6px; }
+.tcol small { opacity: .85; }
+.mev .mck, .pi .mck { height: 16px; }
