@@ -87,6 +87,7 @@ function migrate(s) {
     log: Array.isArray(s.log) ? s.log : []
   };
   out.settings = { ...out.settings };
+  out.courses.filter(c => !/^#[0-9a-f]{6}$/i.test(c.color)).forEach(c => { c.color = nextTaskColor(out.settings); });
   out.events.filter(e => !/^#[0-9a-f]{6}$/i.test(e.color)).sort((a, b) => (a.created || 0) - (b.created || 0)).forEach(e => { e.color = nextTaskColor(out.settings); });
   return out;
 }

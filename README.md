@@ -40,6 +40,8 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades (diciembre 2026)
 
+- **Cada curso es una tarea del calendario**: en su fecha de entrega aparece como tarjeta alta con su propio color (de la paleta de 30, sin repetir), el máster, el nombre, el % de progreso y el propietario. Se arrastra para cambiar la fecha, el círculo la marca como terminada y al hacer clic abre el curso. Las tareas sueltas siguen funcionando igual.
+
 - **Calendario y tareas rediseñados**: en la vista mensual (y quincena) las tareas son tarjetas altas con degradado, curso, título, hora y responsable; en la semana, bloques con el mismo diseño y la columna de hoy resaltada. El calendario ocupa todo el ancho (perfil y próximas citas pasan debajo). El panel de la tarea tiene dos columnas: descripción, responsables, proyecto y subtareas a la izquierda; estado, último comentario, fecha y actividad a la derecha.
 
 - **Tareas del calendario más claras**: letras blancas, chips más altos y cuadrados, colores más vivos; el círculo de finalizar solo aparece al pasar el ratón, y las tareas finalizadas se oscurecen y conservan el tick. Corregido: marcar una tarea desde el círculo ahora se guarda aunque el panel esté cerrado.
