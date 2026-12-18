@@ -410,8 +410,6 @@ function parseTaskText(raw, o = {}) {
   vals.deadline = iso(fl) || iso(fc);
   const rk = Math.max(0, ...secs.map(s => RANK[s.state] || 0));
   vals.status = rk >= 4 ? 'terminado' : 'curso';
-  const own = secs.find(s => s.state === 'iniciada' && s.author) || secs.find(s => s.state === 'terminada' && s.author);
-  if (own) { vals.propietario = own.author; src.propietario = 'texto'; } else if (o.profileName) { vals.propietario = o.profileName; src.propietario = 'perfil'; } else vals.propietario = '';
   const mm = obs.match(/\bM[OÓ]D(?:ULO)?\.?\s*(\d{1,3})\s+(?:de|del)\s+(.+?)(?=\.\s|\.$|\n|$)/i);
   vals.modulo = mm ? mm[1] : '';
   const mname = mm ? mm[2].trim() : '';

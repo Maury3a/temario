@@ -790,7 +790,7 @@ function courseForm(c, masterId, pre) {
 }
 
 /* ---------- Generador de cursos (texto de la herramienta de trabajo → curso) ---------- */
-const genOpts = () => ({ projects: proyectos(), masters: S.masters.map(m => ({ id: m.id, name: m.name })), emps: SCORM_EMP, areas: SCORM_AREAS, facs: SCORM_FAC, profileName: S.profile.name || '' });
+const genOpts = () => ({ projects: proyectos(), masters: S.masters.map(m => ({ id: m.id, name: m.name })), emps: SCORM_EMP, areas: SCORM_AREAS, facs: SCORM_FAC });
 function taskNoteText(res) {
   const x = res.extra, u = x.udis, L = [];
   if (x.tipo) L.push(`Tipo: ${x.tipo}`);
@@ -816,7 +816,7 @@ function courseFromTask(res, defMid) {
   if (!masterId && res.masterName) masterId = resolveMaster('__new', res.masterName);
   if (!masterId) masterId = defMid || '';
   const horas = v.horas === '' ? '' : v.horas;
-  const c = newCourse({ name: v.name || 'Curso sin nombre', masterId, code: v.code, horas, words: horas ? planTotal(+horas).words : '', deadline: v.deadline, aiVideos: v.aiVideos, empresa: v.empresa, area: v.area, facultad: v.facultad, ruta: v.ruta, proyecto: addProyecto(v.proyecto), propietario: v.propietario, modulo: v.modulo, alcance: v.alcance, top50: !!v.top50 });
+  const c = newCourse({ name: v.name || 'Curso sin nombre', masterId, code: v.code, horas, words: horas ? planTotal(+horas).words : '', deadline: v.deadline, aiVideos: v.aiVideos, empresa: v.empresa, area: v.area, facultad: v.facultad, ruta: v.ruta, proyecto: addProyecto(v.proyecto), modulo: v.modulo, alcance: v.alcance, top50: !!v.top50 });
   c.status = v.status;
   applyTaskExtras(c, res);
   return c;
@@ -831,7 +831,6 @@ function genPrevHTML(res, defMid) {
     ['Proyecto formativo', v.proyecto ? esc(v.proyecto) + (res.src.proyecto === 'nuevo' ? ' <i class="gen-tag">proyecto nuevo</i>' : '') : ''],
     ['Nº de módulo', esc(v.modulo)], ['Alcance', esc(v.alcance)], ['Proyecto TOP 50', v.top50 ? 'Sí' : ''],
     ['Ruta', v.ruta ? `<span class="gen-url">${esc(v.ruta)}</span>` : ''], ['Fecha de entrega', v.deadline ? esc(fDate(parseYmd(v.deadline))) : ''],
-    ['Propietario', esc(v.propietario) + (v.propietario && res.src.propietario === 'perfil' ? ' <i class="gen-tag">tu perfil</i>' : '')],
     ['Área', esc(v.area) + tg('area')], ['Facultad', esc(v.facultad) + tg('facultad')], ['Estado', v.status === 'terminado' ? 'Terminado' : 'En curso'],
     ['Vídeos dados por la IA', v.aiVideos ? String(v.aiVideos) : '']
   ];
