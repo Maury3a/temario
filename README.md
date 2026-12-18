@@ -40,6 +40,9 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 
 ## Novedades
 
+- **Eliminar curso desde su página**: botón «Eliminar curso» en la portada de cada curso (pide confirmación y lo manda a la papelera, de donde se restaura con todo su contenido).
+
+
 - **Generador de cursos**: al pulsar «Crear curso» aparece «¿Quieres usar el generador de cursos?». Pegas el texto de la tarea de la herramienta de trabajo y la web rellena nombre, máster (lo crea si no existe), código de Innotutor, horas y palabras objetivo, proyecto formativo, nº de módulo, alcance, TOP 50, ruta, fecha de entrega, estado, área y facultad. Justo debajo pregunta «¿Sabes qué propietario es?»: con «Sí» escribes la empresa y con «No» el curso queda con «Pendiente» (estas dos, sugeridas por el nombre del curso). Ves lo que ha entendido antes de crear, y puedes «Revisar antes» en el formulario normal o «Crear curso» directamente. El resto de datos de la tarea (tipo, nº de UDIS, fecha cliente, código de producto, observaciones, ID de scormizar) se guardan en una nota del curso.
 
 
