@@ -141,7 +141,7 @@ const rightDefault = (today = false) => profile(ringsAll()) + (today ? todaySec(
 
 
 /* ---------- Vista: Inicio (home tipo gestor de proyectos con widgets) ---------- */
-Object.assign(ui, { hw: 'todo', hwk: 0, hr: 14 });
+Object.assign(ui, { hw: 'todo', hmm: 0, hmd: null, hr: 14 });
 const agoText = ts => { if (!ts) return 'sin cambios'; const n = dayDiff(new Date(), new Date(ts)); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
 const leftText = d => { if (!d) return 'Sin entrega'; const n = dayDiff(parseYmd(d), new Date()); return n < 0 ? `Vencido (${-n} d)` : n === 0 ? 'Entrega hoy' : n === 1 ? 'Mañana' : `${n} días`; };
 const fmtN2 = n => Number(n).toLocaleString('es-ES');
@@ -195,50 +195,58 @@ function vHome() {
   const cur = data[ui.hw] || data.todo;
   const work = `<div class="hm-sec rv" style="--i:3"><div class="hm-h"><h2>Mi trabajo <sup>${data.todo.n}</sup></h2><a class="hm-more" href="${cur.all}">Ver todo ${icon('arrow')}</a></div><div class="hm-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${ui.hw === k}" class="${ui.hw === k ? 'on' : ''}" data-act="hw-tab" data-id="${k}">${l}<em>${data[k].n}</em></button>`).join('')}</div><div class="hm-rows">${cur.rows || ''}${cur.n ? '' : '<p class="hm-empty">Nada por aquí. ¡Buen trabajo!</p>'}</div></div>`;
 
-  /* columna derecha */
+  /* ---- widgets estilo iOS ---- */
+  let wi = 0;
+  const wg = (cls, size, ico, label, inner, tag = 'div', attr = '') => `<${tag} class="wg ${size} ${cls} rv" style="--i:${++wi}" ${attr}><div class="wg-t">${ico ? icon(ico) : ''}<span>${label}</span></div>${inner}</${tag}>`;
   const byDay = logByDay();
   const wk = Array.from({ length: 7 }, (_, i) => byDay[ymd(addDays(now, i - 6))] || 0);
   const prev = Array.from({ length: 7 }, (_, i) => byDay[ymd(addDays(now, i - 13))] || 0);
   const sw = wk.reduce((x, y) => x + y, 0), sp = prev.reduce((x, y) => x + y, 0), dl = sp ? Math.round((sw - sp) / sp * 100) : sw;
-  const weekly = `<div class="hm-w lime rv" style="--i:1"><span class="hm-chip">${dl >= 0 ? '+' : ''}${dl}${sp ? '%' : ''}</span><svg viewBox="0 0 90 56" class="hm-wave" aria-hidden="true"><path d="${hmWave(wk, 90, 56)}"/></svg><div><b>Actividad semanal</b><span>${plural(sw, 'acción', 'acciones')}</span></div></div>`;
+  const weekly = wg('lime', 's', 'spark', 'Actividad', `<svg viewBox="0 0 90 56" class="wg-wave" aria-hidden="true"><path d="${hmWave(wk, 90, 56)}"/></svg><span class="wg-chip">${dl >= 0 ? '+' : ''}${dl}${sp ? '%' : ''}</span><div class="wg-foot"><b>${sw}</b><small>acciones esta semana</small></div>`);
   const ts = S.courses.map(c => courseStats(c).pct), avg = Math.round(ts.reduce((x, y) => x + y, 0) / ts.length), tv2 = totals(S.courses);
   const epW = S.log.filter(l => l.k === 'e' && l.d >= ymd(addDays(now, -6))).length;
-  const prog = `<div class="hm-w pink rv" style="--i:2"><span class="hm-chip">+${epW}</span><svg viewBox="0 0 110 110" class="hm-ticks" aria-hidden="true">${hmTicks(avg, 60, 38, 52, 55)}<text x="55" y="61" text-anchor="middle">${avg}%</text></svg><div><b>Progreso total</b><span>${plural(S.courses.length, 'curso', 'cursos')} · ${epW} epígrafes esta semana</span></div></div>`;
-  const ws = weekStart(ui.hwk), days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
-  let nT = 0, nD = 0, hrs = 0;
-  const cols = days.map(d => {
-    const k = ymd(d), evs = S.events.filter(e => e.date === k), dls = S.courses.filter(c => c.deadline === k);
-    const timed = evs.filter(e => e.start).map(e => { const a = Math.max(toMin(e.start), 420), b = Math.min(Math.max(toMin(e.end || e.start), a + 20), 1260); hrs += (toMin(e.end || e.start) - toMin(e.start)) / 60; nT++; return `<i class="${e.done ? 'done' : ''}" style="--tc:${e.color || '#7C9A82'};top:${((a - 420) / 840 * 100).toFixed(1)}%;height:${Math.max((b - a) / 840 * 100, 6).toFixed(1)}%" title="${esc(e.title)} · ${esc(evTime(e))}" data-act="open-task" data-id="${e.id}"></i>`; }).join('');
-    const free = [...evs.filter(e => !e.start).map(e => { nT++; return `<i class="${e.done ? 'done' : ''}" style="--tc:${e.color || '#7C9A82'}" title="${esc(e.title)}" data-act="open-task" data-id="${e.id}"></i>`; }), ...dls.map(c => { nD++; return `<i class="dl" style="--tc:${hmColor(c)}" title="Entrega: ${esc(c.name)}" data-go="curso-${c.id}"></i>`; })].join('');
-    return `<div class="hm-d ${k === tk ? 'today' : ''}"><div class="hm-dh"><small>${esc(fmt(d, { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b></div><div class="hm-db"><div class="hm-bars">${timed}</div><div class="hm-free">${free}</div></div></div>`;
-  }).join('');
-  const agenda = `<div class="hm-w plain rv" style="--i:3"><div class="hm-h"><h2>Agenda de la semana</h2><span class="hm-nav"><button data-act="hwk" data-id="-1" aria-label="Semana anterior">${icon('chev-l')}</button><span>${esc(fShort(days[0]))} – ${esc(fShort(days[6]))}</span><button data-act="hwk" data-id="1" aria-label="Semana siguiente">${icon('chev-r')}</button></span></div><div class="hm-wk">${cols}</div><div class="hm-tot"><b>Total:</b> <span>${plural(nT, 'tarea', 'tareas')}</span> <em>${nD ? plural(nD, 'entrega', 'entregas') : 'sin entregas'}${hrs ? ` · ${String(Math.round(hrs * 10) / 10).replace('.', ',')} h con hora` : ''}</em></div></div>`;
+  const prog = wg('pink', 's', 'tick', 'Progreso', `<svg viewBox="0 0 110 110" class="wg-ticks" aria-hidden="true">${hmTicks(avg, 60, 38, 52, 55)}<text x="55" y="62" text-anchor="middle">${avg}%</text></svg><div class="wg-foot"><small>${plural(S.courses.length, 'curso', 'cursos')} · ${epW ? '+' + epW + ' epíg.' : 'sin epíg. nuevos'}</small></div>`);
 
-  /* widgets */
-  const pe = pctOf(tv2.ed, tv2.e), ang = 180 - (100 - pe) / 100 * 180, np = [150 + 84 * Math.cos(ang * Math.PI / 180), 150 - 84 * Math.sin(ang * Math.PI / 180)];
-  const gauge = `<div class="hm-w dark"><div class="hm-wt"><b>Epígrafes</b><small>Hechos sobre el total</small></div><div class="hm-big2">${fmtN2(tv2.ed)}<small>/ ${fmtN2(tv2.e)}</small></div><div class="hm-up">+${epW} esta semana</div><svg viewBox="0 0 300 180" class="hm-gauge" aria-hidden="true">${pe < 100 ? `<path class="o" d="${hmArc(150, 150, 118, 180, Math.max(ang + 2, 2))}"/>` : ''}${pe > 0 ? `<path class="g" d="${hmArc(150, 150, 118, pe < 100 ? ang - 2 : 180, 0)}"/>` : ''}<line x1="150" y1="150" x2="${np[0].toFixed(1)}" y2="${np[1].toFixed(1)}"/><circle cx="150" cy="150" r="7"/><text class="g" x="268" y="171" text-anchor="end">${pe}%</text><text class="o" x="32" y="171">${100 - pe}%</text></svg></div>`;
+  /* agenda mensual */
+  const mBase = new Date(now.getFullYear(), now.getMonth() + ui.hmm, 1), mKey = ymd(mBase).slice(0, 7), off0 = (mBase.getDay() + 6) % 7;
+  const nWk = Math.ceil((off0 + new Date(mBase.getFullYear(), mBase.getMonth() + 1, 0).getDate()) / 7), start0 = addDays(mBase, -off0);
+  const evBy = {}, dlBy = {};
+  S.events.forEach(e => { if (e.date) (evBy[e.date] = evBy[e.date] || []).push(e); });
+  S.courses.forEach(c => { if (c.deadline) (dlBy[c.deadline] = dlBy[c.deadline] || []).push(c); });
+  const selK = ui.hmd && ui.hmd.slice(0, 7) === mKey ? ui.hmd : (tk.slice(0, 7) === mKey ? tk : ymd(mBase));
+  const cells = Array.from({ length: nWk * 7 }, (_, i) => {
+    const d = addDays(start0, i), k = ymd(d), dots = [...(dlBy[k] || []).map(c => hmColor(c)), ...(evBy[k] || []).map(x => x.color || '#7C9A82')].slice(0, 3);
+    return `<button class="wg-d ${d.getMonth() === mBase.getMonth() ? '' : 'out'} ${k === tk ? 'today' : ''} ${k === selK ? 'sel' : ''}" data-act="hmday" data-id="${k}" aria-label="${esc(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}"><span>${d.getDate()}</span><i>${dots.map(c => `<u style="background:${c}"></u>`).join('')}</i></button>`;
+  }).join('');
+  const dayItems = [...(dlBy[selK] || []).map(c => `<button class="wg-it" style="--tc:${hmColor(c)}" data-act="open-course" data-id="${c.id}"><i></i><span><b>${esc(c.name)}</b><small>Entrega del curso</small></span></button>`), ...(evBy[selK] || []).slice().sort((x, y) => evMin(x) - evMin(y)).map(x => `<button class="wg-it ${x.done ? 'done' : ''}" style="--tc:${x.color || '#7C9A82'}" data-act="open-task" data-id="${x.id}"><i></i><span><b>${esc(x.title)}</b><small>${esc(evTime(x))}</small></span></button>`)];
+  const agenda = `<div class="wg l cal rv" style="--i:${++wi}"><div class="wg-t">${icon('cal')}<span>${esc(cap(fmt(mBase, { month: 'long', year: 'numeric' })))}</span><span class="wg-nav"><button data-act="hmm" data-id="-1" aria-label="Mes anterior">${icon('chev-l')}</button><button data-act="hmm" data-id="0" class="today-b">Hoy</button><button data-act="hmm" data-id="1" aria-label="Mes siguiente">${icon('chev-r')}</button></span></div><div class="wg-dow">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div><div class="wg-cal">${cells}</div><div class="wg-day"><b>${esc(cap(fmt(parseYmd(selK), { weekday: 'long', day: 'numeric', month: 'long' })))}</b>${dayItems.slice(0, 3).join('')}${dayItems.length > 3 ? `<small class="wg-more">+${dayItems.length - 3} más · <a href="#calendario">abrir calendario</a></small>` : ''}${dayItems.length ? '' : '<p class="wg-none">Nada programado este día</p>'}<button class="wg-add" data-act="new-task" data-date="${selK}">${icon('plus')} Añadir tarea</button></div></div>`;
+
+  /* resumen: widgets */
+  const pe = pctOf(tv2.ed, tv2.e), pk = pctOf(tv2.kd, tv2.k), pv = pctOf(tv2.vd, tv2.v);
+  const tItems = [...S.courses.filter(c => c.deadline === tk).map(c => ({ t: c.name, s: 'Entrega', col: hmColor(c) })), ...S.events.filter(x => x.date === tk && !x.done).sort((x, y) => evMin(x) - evMin(y)).map(x => ({ t: x.title, s: evTime(x), col: x.color || '#7C9A82' }))];
+  const today = wg('cal-w', 's', 'cal', esc(cap(fmt(now, { weekday: 'long' }))), `<div class="wg-big">${now.getDate()}</div>${tItems.slice(0, 2).map(x => `<div class="wg-ev" style="--tc:${x.col}"><i></i><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></div>`).join('') || '<small class="wg-none">Nada para hoy</small>'}`);
+  const rg = (r, p, col) => { const L = 2 * Math.PI * r; return `<circle cx="60" cy="60" r="${r}" stroke="${col}" class="wg-rt"/>${p > 0 ? `<circle cx="60" cy="60" r="${r}" stroke="${col}" class="wg-rf" stroke-dasharray="${(L * Math.min(p, 100) / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 60 60)"/>` : ''}`; };
+  const rings = wg('dark', 'm', 'orbit', 'Anillos', `<div class="wg-rings"><svg viewBox="0 0 120 120" aria-hidden="true">${rg(50, pe, '#ff375f')}${rg(36, pk, '#a4e635')}${rg(22, pv, '#32d2ff')}</svg><div class="wg-leg3"><div style="--c:#ff375f"><small>Epígrafes</small><b>${fmtN2(tv2.ed)}<em>/${fmtN2(tv2.e)}</em></b></div><div style="--c:#a4e635"><small>Checklist</small><b>${fmtN2(tv2.kd)}<em>/${fmtN2(tv2.k)}</em></b></div><div style="--c:#32d2ff"><small>Vídeos</small><b>${fmtN2(tv2.vd)}<em>/${fmtN2(tv2.v)}</em></b></div></div></div>`);
+  const nx = S.courses.filter(c => c.deadline && !courseStats(c).done).sort((x, y) => x.deadline < y.deadline ? -1 : 1)[0];
+  let nextW;
+  if (nx) { const n = dayDiff(parseYmd(nx.deadline), now), st = courseStats(nx), late = n < 0, urg = n >= 0 && n <= 3; nextW = wg('dark click', 'm', 'clock', 'Próxima entrega', `<div class="wg-nx"><b>${esc(nx.name)}</b><small>${esc(cap(fmt(parseYmd(nx.deadline), { weekday: 'long', day: 'numeric', month: 'long' })))}</small></div><div class="wg-fl ${late ? 'late' : urg ? 'urg' : ''}"><i style="width:${st.pct}%"></i><b style="left:${st.pct}%">${icon('tick')}</b></div><div class="wg-row"><span class="wg-st ${late ? 'late' : urg ? 'urg' : ''}">${late ? 'VENCIDA' : urg ? 'URGENTE' : 'EN PLAZO'} · ${esc(leftText(nx.deadline))}</span><small>Progreso ${st.pct}%</small></div>`, 'button', `data-act="open-course" data-id="${nx.id}"`); }
+  else nextW = wg('dark', 'm', 'clock', 'Próxima entrega', '<p class="wg-none">Pon una fecha de entrega en la portada de un curso.</p>');
+  const vids = wg('light', 's', 'video', 'Vídeos', `<div class="wg-vr">${ring(pv, 92, 11, 'hm-ring')}<b>${pv}%</b></div><div class="wg-foot"><small>${fmtN2(tv2.vd)} de ${fmtN2(tv2.v)} insertados</small></div>`);
   const N = ui.hr, series = Array.from({ length: N }, (_, i) => byDay[ymd(addDays(now, i - N + 1))] || 0), tot = series.reduce((x, y) => x + y, 0);
   const prevT = Array.from({ length: N }, (_, i) => byDay[ymd(addDays(now, i - 2 * N + 1))] || 0).reduce((x, y) => x + y, 0), dd = prevT ? Math.round((tot - prevT) / prevT * 100) : tot;
-  const mx = Math.max(1, ...series), pts = series.map((v, i) => [i / (N - 1) * 300, 150 - v / mx * 110]), line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
-  const chart = `<div class="hm-w dark"><div class="hm-wt"><b>Actividad</b><small>Cambios registrados</small></div><div class="hm-big2">${fmtN2(tot)}</div><div class="hm-up ${dd < 0 ? 'neg' : ''}">${dd >= 0 ? '+' : ''}${dd}${prevT ? '%' : ''} vs. periodo anterior</div><svg viewBox="0 0 300 170" class="hm-line" aria-hidden="true"><defs><linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs><path class="a" d="${line}L300 160L0 160Z"/><path class="l" d="${line}"/></svg><div class="hm-rg">${[[7, '7D'], [14, '14D'], [30, '1M']].map(([n, l]) => `<button class="${N === n ? 'on' : ''}" data-act="hr" data-id="${n}">${l}</button>`).join('')}</div></div>`;
-  const nx = S.courses.filter(c => c.deadline && !courseStats(c).done).sort((a, b) => a.deadline < b.deadline ? -1 : 1)[0];
-  let next;
-  if (nx) { const n = dayDiff(parseYmd(nx.deadline), now), st = courseStats(nx), late = n < 0, urg = n >= 0 && n <= 3; next = `<div class="hm-w dark"><div class="hm-wt row"><small>HOY · ${esc(fShort(now).toUpperCase())}</small><small>ENTREGA · ${esc(fShort(parseYmd(nx.deadline)).toUpperCase())}</small></div><div class="hm-fl ${late ? 'late' : urg ? 'urg' : ''}"><i style="width:${st.pct}%"></i><b style="left:${st.pct}%">${icon('tick')}</b></div><div class="hm-wt row"><span class="hm-st">${late ? 'VENCIDA' : urg ? 'URGENTE' : 'EN PLAZO'}</span><small>Progreso ${st.pct}%</small></div><a class="hm-nx" href="#curso-${nx.id}"><b>${esc(nx.name)}</b><small>${esc(leftText(nx.deadline))}</small></a></div>`; }
-  else next = `<div class="hm-w dark"><div class="hm-wt"><b>Próxima entrega</b><small>Nada programado</small></div><p class="hm-empty">Pon una fecha de entrega en la portada de un curso.</p></div>`;
+  const mx = Math.max(1, ...series), pts = series.map((v, i) => [i / (N - 1) * 300, 100 - v / mx * 84]), line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+  const chart = wg('dark', 'm', 'spark', 'Actividad', `<div class="wg-ch"><div><b class="wg-n">${fmtN2(tot)}</b><span class="wg-up ${dd < 0 ? 'neg' : ''}">${dd >= 0 ? '+' : ''}${dd}${prevT ? '%' : ''}</span></div><div class="wg-rg">${[[7, '7D'], [14, '14D'], [30, '1M']].map(([n, l]) => `<button class="${N === n ? 'on' : ''}" data-act="hr" data-id="${n}">${l}</button>`).join('')}</div></div><svg viewBox="0 0 300 108" preserveAspectRatio="none" class="wg-line" aria-hidden="true"><defs><linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30d158" stop-opacity=".45"/><stop offset="1" stop-color="#30d158" stop-opacity="0"/></linearGradient></defs><path class="a" d="${line}L300 108L0 108Z"/><path class="l" d="${line}"/></svg>`);
   const byM = S.masters.map((m, i) => ({ m, n: S.courses.filter(c => c.masterId === m.id).length, col: TASK_COLORS[(i * 7 + 3) % TASK_COLORS.length] })).filter(x => x.n), noM = S.courses.filter(c => !getM(c.masterId)).length;
   if (noM) byM.push({ m: { name: 'Sin máster' }, n: noM, col: '#8E9299' });
   byM.sort((x, y) => y.n - x.n);
-  if (byM.length > 5) { const rest = byM.splice(4); byM.push({ m: { name: 'Otros másteres' }, n: rest.reduce((s, x) => s + x.n, 0), col: '#B8BCB6' }); }
-  const mTot = S.courses.length;
-  const masters = `<div class="hm-w light"><div class="hm-wt"><b>Cursos por máster</b></div><div class="hm-big2 s">${mTot}<small>cursos · ${plural(S.masters.length, 'máster', 'másteres')}</small></div><div class="hm-seg">${byM.map(x => `<i style="flex:${x.n};background:${x.col}" title="${esc(x.m.name)}: ${x.n}"></i>`).join('')}</div><div class="hm-leg">${byM.slice(0, 6).map(x => `<span><i style="background:${x.col}"></i><em>${esc(x.m.name)}</em><b>${x.n}</b></span>`).join('')}</div></div>`;
-  const incAll = AU.incs.filter(i => !i.superseded && AU.list.some(a => a.id === i.aid && !a._del)), incOpen = incAll.filter(i => !i.done).length, incPct = pctOf(incAll.length - incOpen, incAll.length);
-  const incs = `<div class="hm-w dark red"><div class="hm-wt row"><b>Incidencias</b><small>${incOpen} abiertas</small></div><div class="hm-big2">${incPct}<small>% resueltas</small></div><svg viewBox="0 0 300 70" class="hm-rule" aria-hidden="true">${Array.from({ length: 50 }, (_, i) => `<line class="${i < incPct / 2 ? 'on' : ''}" x1="${6 + i * 5.9}" y1="${i % 5 === 0 ? 8 : 16}" x2="${6 + i * 5.9}" y2="62"/>`).join('')}</svg><div class="hm-wt row"><small>0</small><small>${incAll.length} en total</small><small>100</small></div></div>`;
-  const vp = pctOf(tv2.vd, tv2.v);
-  const vids = `<div class="hm-w light"><div class="hm-wt"><b>Vídeos</b><small>${plural(tv2.vd, 'insertado', 'insertados')} de ${tv2.v}</small></div><div class="hm-vring">${ring(vp, 112, 12, 'hm-ring')}<b>${vp}%</b></div><div class="hm-leg one"><span><i style="background:var(--mint-d)"></i>Insertados<b>${tv2.vd}</b></span><span><i style="background:#c9cfc9"></i>Pendientes<b>${tv2.v - tv2.vd}</b></span><span><i style="background:#f0a02a"></i>Hechos con IA<b>${tv2.ai}</b></span></div></div>`;
-  const todayN = S.events.filter(e => e.date === tk && !e.done).length, todayD = S.courses.filter(c => c.deadline === tk).length;
-  const today = `<div class="hm-w sun"><small>${esc(cap(fmt(now, { weekday: 'long' })))}</small><div class="hm-day">${now.getDate()}</div><b>${esc(cap(fmt(now, { month: 'long' })))}</b><p>${plural(todayN, 'tarea', 'tareas')} · ${todayD ? plural(todayD, 'entrega', 'entregas') : 'sin entregas'}</p></div>`;
+  if (byM.length > 4) { const rest = byM.splice(3); byM.push({ m: { name: 'Otros' }, n: rest.reduce((q, x) => q + x.n, 0), col: '#B8BCB6' }); }
+  const masters = wg('light', 'm', 'grid', 'Cursos por máster', `<div class="wg-n s">${S.courses.length}<small>cursos · ${plural(S.masters.length, 'máster', 'másteres')}</small></div><div class="wg-seg">${byM.map(x => `<i style="flex:${x.n};background:${x.col}" title="${esc(x.m.name)}: ${x.n}"></i>`).join('')}</div><div class="wg-leg">${byM.map(x => `<span><i style="background:${x.col}"></i><em>${esc(x.m.name.replace(/^Máster (en |de |universitario en )?/i, ''))}</em><b>${x.n}</b></span>`).join('')}</div>`);
+  const incAll = AU.incs.filter(i => !i.superseded && AU.list.some(q => q.id === i.aid && !q._del)), incOpen = incAll.filter(i => !i.done).length, incPct = pctOf(incAll.length - incOpen, incAll.length);
+  const incs = wg('dark red click', 's', 'alert', 'Incidencias', `<div class="wg-n">${fmtN2(incOpen)}</div><small class="wg-sub">abiertas</small><div class="wg-foot"><div class="wg-bar"><i style="width:${incPct}%"></i></div><small>${incPct}% resueltas</small></div>`, 'a', 'href="#incidencias"');
+  const ang = 180 - pe / 100 * 180;
+  const gauge = wg('light', 's', 'list', 'Epígrafes', `<svg viewBox="0 0 120 74" class="wg-semi" aria-hidden="true"><path class="t" d="${hmArc(60, 64, 46, 180, 0)}"/>${pe > 0 ? `<path class="f" d="${hmArc(60, 64, 46, 180, pe >= 100 ? 0.01 : ang)}"/>` : ''}<text x="60" y="62" text-anchor="middle">${pe}%</text></svg><div class="wg-foot"><small>${fmtN2(tv2.ed)} de ${fmtN2(tv2.e)}</small></div>`);
 
-  const body = `<div class="hm">${top}${demoBar()}<div class="hm-grid"><div class="hm-main"><div class="hm-sec rv" style="--i:1"><div class="hm-h"><h2>En marcha <sup>${act.length}</sup></h2></div><div class="hm-cards">${lineUp}</div></div><div class="hm-sec rv" style="--i:2"><div class="hm-h"><h2>Más avanzados <sup>${Math.min(3, adv.length)}</sup></h2></div><div class="hm-cards">${trend}</div></div>${work}</div><aside class="hm-side">${weekly}${prog}${agenda}</aside></div><div class="hm-sec rv" style="--i:4"><div class="hm-h"><h2>Resumen</h2></div><div class="hm-widgets">${today}${gauge}${chart}${next}${masters}${incs}${vids}</div></div></div>`;
+  const body = `<div class="hm">${top}${demoBar()}<div class="hm-grid"><div class="hm-main"><div class="hm-sec rv" style="--i:1"><div class="hm-h"><h2>En marcha <sup>${act.length}</sup></h2></div><div class="hm-cards">${lineUp}</div></div><div class="hm-sec rv" style="--i:2"><div class="hm-h"><h2>Más avanzados <sup>${Math.min(3, adv.length)}</sup></h2></div><div class="hm-cards">${trend}</div></div>${work}</div><aside class="hm-side"><div class="wg-pair">${weekly}${prog}</div>${agenda}</aside></div><div class="hm-sec rv" style="--i:4"><div class="hm-h"><h2>Resumen</h2></div><div class="wg-wrap"><div class="wg-grid">${today}${rings}${nextW}${vids}${chart}${masters}${incs}${gauge}</div></div></div></div>`;
   return { title: '', bare: true, body };
 }
 
@@ -400,8 +408,9 @@ function vCourse() {
   const bits = [m?.name || 'Sin máster', s.fin ? 'terminado' : 'en curso', c.code, c.prefix ? 'prefijo ' + c.prefix : '', c.words ? Number(c.words).toLocaleString('es-ES') + ' palabras' : '', c.deadline ? 'entrega ' + fDate(parseYmd(c.deadline)) : ''].filter(Boolean);
   const cover = `<section class="cover rv" style="--i:0">${ART}<div class="big">${ring(s.pct, 104, 8)}<em data-count="${s.pct}" data-suf="%">${s.pct}%</em></div><div class="stats"><div><b>${s.ed}/${s.e}</b><small>Epígrafes</small></div><div><b>${s.kd}/${s.k}</b><small>Checklist</small></div><div><b>${s.vd}/${s.v}</b><small>Vídeos insertados${s.ai ? ` · ${s.ai} de la IA` : ''}</small></div><div><b>${s.n}</b><small>Notas</small></div></div><div class="acts"><label class="dl-in">Entrega<input type="date" id="c-dl" data-id="${c.id}" value="${esc(c.deadline || '')}" aria-label="Fecha de entrega del curso"></label><button class="btn sm" data-act="edit-course" data-id="${c.id}">${icon('edit')} Editar curso</button><button class="btn sm danger" data-act="del-course" data-id="${c.id}">${icon('trash')} Eliminar curso</button><button class="btn sm" data-act="import" data-id="${c.id}">${icon('upload')} Importar índice</button><button class="btn sm" data-act="toggle-status" data-id="${c.id}">${icon('check')} ${s.fin ? 'Reabrir curso' : 'Marcar terminado'}</button><button class="btn sm" data-act="new-task" data-cid="${c.id}">${icon('cal')} Tarea</button><button class="btn sm" data-act="scorm" data-id="${c.id}">${icon('copy')} Tarea Scormizar</button><button class="btn sm" data-act="claude-prompt" data-id="${c.id}">${icon('spark')} Generar prompt para Claude</button></div></section>`;
   const secs = [['checklist', 'Checklist', `${s.kd}/${s.k}`], ['videos', 'Vídeos', s.ai ? `${s.v}+${s.ai}` : s.v], ['indice', 'Índice', `${s.ed}/${s.e}`], ['notas', 'Anotaciones', s.n]];
-  const nav = `<nav class="cnav rv" style="--i:1" aria-label="Secciones del curso">${secs.map(([k, l, n]) => `<button data-act="cjump" data-id="sec-${k}">${l}<span>${n}</span></button>`).join('')}</nav>`;
-  const sec = (k, l, extra, html, i) => { const f = secFolded(c.id, k); return `<section class="csec rv ${f ? 'fold' : ''}" style="--i:${i}" id="sec-${k}"><div class="sec-h"><h2>${l}</h2>${extra}<button class="ib tg sec-tg" data-act="fold-sec" data-id="${k}" aria-expanded="${!f}" aria-label="Plegar o desplegar ${l}" title="Plegar o desplegar">${icon('chev-d')}</button></div><div class="csec-b"><div>${html}</div></div></section>`; };
+  const cur = secs.some(x => x[0] === ui.tab) ? ui.tab : 'checklist';
+  const nav = `<nav class="cnav rv" style="--i:1" role="tablist" aria-label="Secciones del curso">${secs.map(([k, l, n]) => `<button role="tab" class="${k === cur ? 'on' : ''}" aria-selected="${k === cur}" data-act="tab" data-id="${k}">${l}<span>${n}</span></button>`).join('')}</nav>`;
+  const sec = (k, l, extra, html, i) => k !== cur ? '' : `<section class="csec rv" style="--i:${i}" id="sec-${k}" role="tabpanel"><div class="sec-h"><h2>${l}</h2>${extra}</div><div class="csec-b"><div>${html}</div></div></section>`;
   const body = cover + nav
     + sec('checklist', 'Checklist', `<small>${s.k ? `${s.kd} de ${s.k} hechas` : 'sin tareas'}</small>`, paneCheck(c), 2)
     + sec('videos', 'Vídeos', `<small>${plural(s.v, 'vídeo', 'vídeos')}${s.ai ? ` + ${s.ai} de la IA` : ''}</small>`, paneVideos(c), 3)
@@ -500,9 +509,9 @@ const coursesOn = k => S.courses.filter(c => c.deadline === k && courseVis(c));
 const dlCard = c => {
   if (!c.color) c.color = nextTaskColor(S.settings);
   const st = courseStats(c), m = getM(c.masterId), done = st.done, who = c.propietario || S.profile.name || '';
-  return `<div class="tk tcol ${done ? 'done' : ''}" style="--tc:${c.color};" role="button" tabindex="0" draggable="true" data-drag="dl:${c.id}" data-go="curso-${c.id}" title="Entrega: ${esc(c.name)} · ${st.pct}% (arrastra para cambiar la fecha)"><span class="mck" data-act="toggle-status" data-id="${c.id}" role="checkbox" aria-checked="${done}" aria-label="Marcar curso como terminado">${icon('tick')}</span><small class="tk-k">${esc(m ? (m.code || m.name) : 'Curso')}</small><b class="tk-t">${esc(c.name)}</b><span class="tk-m">Entrega · ${st.pct}%</span><span class="tk-bar"><i style="width:${st.pct}%"></i></span>${who ? `<span class="tk-f">${avatar(who)}<em>${esc(firstName(who))}</em></span>` : ''}</div>`;
+  return `<div class="tk tcol ${done ? 'done' : ''}" style="--tc:${c.color};" role="button" tabindex="0" draggable="true" data-drag="dl:${c.id}" data-act="open-course" data-id="${c.id}" title="Entrega: ${esc(c.name)} · ${st.pct}% (arrastra para cambiar la fecha)"><span class="mck" data-act="toggle-status" data-id="${c.id}" role="checkbox" aria-checked="${done}" aria-label="Marcar curso como terminado">${icon('tick')}</span><small class="tk-k">${esc(m ? (m.code || m.name) : 'Curso')}</small><b class="tk-t">${esc(c.name)}</b><span class="tk-m">Entrega · ${st.pct}%</span><span class="tk-bar"><i style="width:${st.pct}%"></i></span>${who ? `<span class="tk-f">${avatar(who)}<em>${esc(firstName(who))}</em></span>` : ''}</div>`;
 };
-const courseChip = c => { if (!c.color) c.color = nextTaskColor(S.settings); return `<a class="mev tcol ${courseStats(c).done ? 'done' : ''}" style="--tc:${c.color};" href="#curso-${c.id}" draggable="true" data-drag="dl:${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)"><span class="mt">${esc(c.name)}</span></a>`; };
+const courseChip = c => { if (!c.color) c.color = nextTaskColor(S.settings); return `<a class="mev tcol ${courseStats(c).done ? 'done' : ''}" style="--tc:${c.color};" href="#curso-${c.id}" data-act="open-course" data-id="${c.id}" draggable="true" data-drag="dl:${c.id}" title="Entrega: ${esc(c.name)} (arrastra para cambiar la fecha)"><span class="mt">${esc(c.name)}</span></a>`; };
 const monthBase = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + ui.cm, 1); };
 const weeksFrom = d => Math.round((addDays(d, -((d.getDay() + 6) % 7)) - weekStart(0)) / 6048e5);
 function calFocus(d) { const t = new Date(); ui.cm = (d.getFullYear() - t.getFullYear()) * 12 + d.getMonth() - t.getMonth(); ui.week = weeksFrom(d); ui.mini = null; }
@@ -739,7 +748,7 @@ function route() {
   if (r === 'curso' && !getC(p)) { r = 'masteres'; p = null; }
   if (r === 'masteres' && p) { ui.flash = 'mb-' + p; p = null; }
   if (r === 'calendario' && p && String(p).startsWith('tarea:')) { const tid = p.slice(6); p = null; setTimeout(() => openTask(tid), 600); }
-  if (r === 'curso' && p !== ui.param && !ui.keepTab) ui.tab = 'indice';
+  if (r === 'curso' && p !== ui.param && !ui.keepTab) ui.tab = 'checklist';
   if (r === 'auditoria' && (p !== ui.param || ui.route !== 'auditoria')) ui.pendingWhere = true;
   ui.keepTab = false;
   if (r !== 'calendario') { ui.mini = null; }
@@ -840,8 +849,8 @@ function genPrevHTML(res, defMid) {
   return `<div class="gen-sum"><b>${filled} de ${rows.length}</b> datos rellenados</div><dl class="gen-dl">${rows.map(r => `<div class="${r[1] ? '' : 'no'}"><dt>${r[0]}</dt><dd>${r[1] || '—'}</dd></div>`).join('')}</dl>${more.length ? `<p class="tiny gen-more">Guardaré también en una nota del curso: ${more.join(', ')}.</p>` : ''}`;
 }
 function genForm(masterId) {
-  ui.genMid = masterId || ''; ui.genOwn = 'no';
-  modal(`${xBtn}<h2>¿Quieres usar el generador de cursos?</h2><p class="lead">Copia el texto de la tarea en la herramienta de trabajo y pégalo aquí. Relleno el nombre, el código de Innotutor, las horas, el proyecto, el módulo, el máster y el resto de datos por ti.</p><label class="field full">Texto de la tarea<textarea id="gen-text" class="gen-ta" placeholder="Solicitada&#10;01/10/2026 09:47:39&#10;Roberto Bustos Dotor&#10;Datos Requeridos&#10;Tipo (Obligatorio)&#10;Nuevo&#10;…" autofocus></textarea></label><div class="gen-prev" id="gen-prev"><p class="tiny">Cuando pegues el texto verás aquí lo que he entendido, antes de crear nada.</p></div><div class="gen-own"><div class="gen-own-q"><span>¿Sabes qué «propietario» es?</span><span class="gen-yn" role="group" aria-label="¿Sabes qué propietario es?"><button type="button" class="on" id="gen-own-no" data-act="gen-own" data-id="no">No</button><button type="button" id="gen-own-si" data-act="gen-own" data-id="si">Sí</button></span></div><label class="field full" id="gen-own-w" hidden>Propietario del curso (la empresa)<input id="gen-own-in" placeholder="Euroinnova, Inesem, Structuralia…" autocomplete="off"></label><p class="tiny" id="gen-own-h">Si no lo sabes, el curso se crea con «Pendiente» y lo rellenas después.</p></div><div class="md-acts"><button type="button" class="btn ghost left" data-act="gen-manual">No, crearlo a mano</button><button type="button" class="btn ghost" id="gen-rev" data-act="gen-review" disabled>Revisar antes</button><button type="button" class="btn pri" id="gen-go" data-act="gen-create" disabled>Crear curso</button></div>`, true);
+  ui.genMid = masterId || ''; ui.genOwn = 'si';
+  modal(`${xBtn}<h2>¿Quieres usar el generador de cursos?</h2><p class="lead">Copia el texto de la tarea en la herramienta de trabajo y pégalo aquí. Relleno el nombre, el código de Innotutor, las horas, el proyecto, el módulo, el máster y el resto de datos por ti.</p><label class="field full">Texto de la tarea<textarea id="gen-text" class="gen-ta" placeholder="Solicitada&#10;01/10/2026 09:47:39&#10;Roberto Bustos Dotor&#10;Datos Requeridos&#10;Tipo (Obligatorio)&#10;Nuevo&#10;…" autofocus></textarea></label><div class="gen-prev" id="gen-prev"><p class="tiny">Cuando pegues el texto verás aquí lo que he entendido, antes de crear nada.</p></div><div class="gen-own"><div class="gen-own-q"><span>¿Sabes qué «propietario» es?</span><span class="gen-yn" role="group" aria-label="¿Sabes qué propietario es?"><button type="button" id="gen-own-no" data-act="gen-own" data-id="no">No</button><button type="button" class="on" id="gen-own-si" data-act="gen-own" data-id="si">Sí</button></span></div><label class="field full" id="gen-own-w">Propietario del curso (la empresa)<input id="gen-own-in" placeholder="Euroinnova, Inesem, Structuralia…" autocomplete="off"></label><p class="tiny" id="gen-own-h" hidden>Si no lo sabes, el curso se crea con «Pendiente» y lo rellenas después.</p></div><div class="md-acts"><button type="button" class="btn ghost left" data-act="gen-manual">No, crearlo a mano</button><button type="button" class="btn ghost" id="gen-rev" data-act="gen-review" disabled>Revisar antes</button><button type="button" class="btn pri" id="gen-go" data-act="gen-create" disabled>Crear curso</button></div>`, true);
 }
 function genUpdate() {
   const t = $('#gen-text'); if (!t) return;
@@ -1177,7 +1186,11 @@ const ACTS = {
     toast(`Curso «${c.name}» creado con los datos de la tarea`);
   },
   'hw-tab': (t, id) => { ui.hw = id; draw(false); },
-  hwk: (t, id) => { ui.hwk += +id; draw(false); },
+  hmm: (t, id) => { ui.hmm = +id === 0 ? 0 : ui.hmm + +id; ui.hmd = null; draw(false); },
+  hmday: (t, id) => { ui.hmd = id; draw(false); },
+  'open-course': (t, id) => openCoursePanel(id),
+  'go-course': (t, id) => { tpClose(); go('curso-' + id); },
+  'cp-status': (t, id) => { ACTS['toggle-status'](t, id); cpRender(); },
   hr: (t, id) => { ui.hr = +id; draw(false); },
   'sync-help': () => syncForm(),
   'sync-off': () => { ask('Quitar la clave', 'Este navegador dejará de sincronizarse con GitHub. Los datos que ya están en GitHub no se tocan y puedes volver a conectar la clave cuando quieras.', 'Quitar clave', () => { Store.disconnect(); closeModal(); toast('Clave quitada de este navegador'); }); },
@@ -2312,16 +2325,16 @@ function toggleTask(id) {
   draw(false); if (ui.tpId === id) tpRender();
   if (done) toast('Tarea finalizada', true);
 }
-function openTask(id) { if (!S.events.some(e => e.id === id)) return; ui.tpId = id; ui.tpDraft = null; ui.tpMore = false; tpRender(); }
+function openTask(id) { if (!S.events.some(e => e.id === id)) return; ui.cpId = null; ui.tpId = id; ui.tpDraft = null; ui.tpMore = false; tpRender(); }
 function newTask(p = {}) {
   ui.tpDraft = normTask({ id: uid('ev'), title: '', assignee: S.profile.name || '', created: Date.now(), ...p });
-  ui.tpId = ui.tpDraft.id; ui.tpMore = false; tpRender();
+  ui.cpId = null; ui.tpId = ui.tpDraft.id; ui.tpMore = false; tpRender();
   setTimeout(() => $('#tp-title')?.focus(), 120);
 }
 function tpClose() {
   if (ui.tpDraft && !ui.tpDraft.title.trim()) ui.tpDraft = null;
-  ui.tpId = null; ui.tpDraft = null; ui.tpMore = false;
-  const el = $('#tp'); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
+  ui.tpId = null; ui.tpDraft = null; ui.tpMore = false; ui.cpId = null;
+  const el = $('#tp'); el.classList.remove('cp'); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
 }
 const STAT = { 'Tareas nuevas': 'nueva', 'En curso': 'curso', 'En revisión': 'rev', 'Hecho': 'hecho' };
 const fFull = d => `${fShort(d)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -2351,6 +2364,7 @@ function tpHTML(t) {
 const courseStatsSafe = c => c ? courseStats(c) : { pct: 0 };
 function tpRender() {
   const t = curTask(), el = $('#tp'); if (!t) return;
+  el.classList.remove('cp');
   const keep = el.querySelector('.tp-body')?.scrollTop || 0;
   el.innerHTML = tpHTML(t);
   el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
@@ -2373,6 +2387,53 @@ function tpField(t, fin) {
 document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#tp') && e.target.id !== 'tp-cm' && e.target.id !== 'tp-sub-in') { if (e.target.id === 'tp-title' || e.target.id === 'tp-desc') tpField(e.target, false); } });
 document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#tp')) tpField(e.target, true); });
 document.addEventListener('focusout', e => { if (e.target.id === 'tp-title') tpField(e.target, true); });
+
+/* ---------- Panel lateral del curso (desde el calendario) ---------- */
+ui.cpId = null; ui.cpOpen = { res: true, dat: true, pro: false, tar: true };
+const cpSec = (k, title, body, cnt = '') => `<details class="cp-sec" data-k="${k}" ${ui.cpOpen[k] ? 'open' : ''}><summary><span>${title}${cnt ? `<em>${cnt}</em>` : ''}</span>${icon('chev-d')}</summary><div class="cp-b">${body}</div></details>`;
+const cpF = (label, inner, wide) => `<label class="cp-f ${wide ? 'wide' : ''}"><span>${label}</span>${inner}</label>`;
+const cpIn = (f, v, o = '') => `<input data-cp="${f}" value="${esc(v ?? '')}" ${o} autocomplete="off">`;
+function cpHTML(c) {
+  const s = courseStats(c), m = getM(c.masterId), col = c.color || '#0b3b2d', st = s.done ? 'hecho' : 'curso', over = c.deadline && !s.done && c.deadline < ymd();
+  const tasks = S.events.filter(e => e.courseId === c.id).sort((x, y) => (x.date || '9') < (y.date || '9') ? -1 : 1);
+  const head = `<div class="tq-head"><i class="tq-ico tcol" style="--tv:${col}">${icon('grid')}</i><input data-cp="name" class="tq-title" value="${esc(c.name)}" placeholder="Nombre del curso" aria-label="Nombre del curso" autocomplete="off"><label class="tq-pill st-${st}"><i></i><select data-cp="status" aria-label="Estado del curso"><option value="curso" ${!s.done ? 'selected' : ''}>En curso</option><option value="terminado" ${s.done ? 'selected' : ''}>Terminado</option></select></label><span class="end"><button class="btn sm pri" data-act="go-course" data-id="${c.id}">Ir al curso ${icon('arrow')}</button><button class="ib" data-act="tp-expand" aria-label="Ampliar o reducir el panel">${icon('expand')}</button><button class="ib" data-act="tp-close" aria-label="Cerrar el panel">${icon('panelx')}</button></span></div>`;
+  const dat = `<div class="cp-g">${cpF('Máster', `<select data-cp="masterId"><option value="">Sin máster</option>${S.masters.map(x => `<option value="${x.id}" ${x.id === c.masterId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`, 1)}${cpF('Código Innotutor', cpIn('code', c.code))}${cpF('Horas totales', cpIn('horas', c.horas, 'inputmode="numeric"'))}${cpF('Palabras objetivo', cpIn('words', c.words, 'inputmode="numeric"'))}${cpF('Color', `<input type="color" data-cp="color" value="${esc(col)}">`)}${cpF('Propietario (empresa)', cpIn('propietario', c.propietario, 'list="cp-empl" placeholder="Pendiente"'), 1)}</div><datalist id="cp-empl">${['Euroinnova', 'Inesem', 'Structuralia', ...SCORM_EMP].filter((v, i, r) => r.indexOf(v) === i).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+  const pro = `<div class="cp-g">${cpF('Nº de módulo', cpIn('modulo', c.modulo))}${cpF('Alcance', `<select data-cp="alcance">${['', 'Nacional', 'Internacional', 'LATAM'].map(v => `<option value="${v}" ${v === (c.alcance || '') ? 'selected' : ''}>${v || '—'}</option>`).join('')}</select>`)}${cpF('Vídeos de la IA', cpIn('aiVideos', c.aiVideos || 0, 'inputmode="numeric"'))}<label class="cp-f cp-ck"><input type="checkbox" data-cp="top50" ${c.top50 ? 'checked' : ''}><span>Proyecto TOP 50</span></label>${cpF('Proyecto', cpIn('proyecto', c.proyecto, 'list="cp-projl"'), 1)}<datalist id="cp-projl">${proyectos().map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Empresa', cpIn('empresa', c.empresa, 'list="cp-eml"'), 1)}<datalist id="cp-eml">${SCORM_EMP.map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Área', cpIn('area', c.area, 'list="cp-arl"'))}<datalist id="cp-arl">${SCORM_AREAS.map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Facultad', cpIn('facultad', c.facultad, 'list="cp-fcl"'))}<datalist id="cp-fcl">${SCORM_FAC.map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Ruta / carpeta', cpIn('ruta', c.ruta), 1)}</div>`;
+  const tar = `<div class="cp-tl">${tasks.map(x => `<button class="wg-it ${x.done ? 'done' : ''}" style="--tc:${x.color || '#7C9A82'}" data-act="open-task" data-id="${x.id}"><i></i><span><b>${esc(x.title)}</b><small>${x.date ? esc(fDate(parseYmd(x.date))) : 'Sin fecha'}${x.start ? ' · ' + esc(evTime(x)) : ''}</small></span></button>`).join('') || '<p class="wg-none">Este curso aún no tiene tareas.</p>'}<button class="wg-add" data-act="new-task" data-cid="${c.id}">${icon('plus')} Nueva tarea</button></div>`;
+  const main = `<main class="tq-main">${m ? `<p class="cp-m">${esc(m.name)}</p>` : ''}${cpSec('dat', 'Datos del curso', dat)}${cpSec('pro', 'Producto y proyecto', pro)}${cpSec('tar', 'Tareas', tar, tasks.length || '')}</main>`;
+  const bar = (l, d, t) => `<div class="cp-pb"><span>${l}</span><div><i style="width:${pctOf(d, t)}%"></i></div><b>${d}/${t}</b></div>`;
+  const left = c.deadline && !s.done ? leftText(c.deadline) : '';
+  const card = `<div class="tq-card st-${st}"><h4>Progreso del curso · ${s.pct}%</h4><div class="cp-bars">${bar('Epígrafes', s.ed, s.e)}${bar('Checklist', s.kd, s.k)}${bar('Vídeos', s.vd, s.v)}</div>${left ? `<p class="cp-left ${over ? 'late' : ''}">${esc(left)}</p>` : ''}</div>`;
+  const date = `<div class="tq-date ${over ? 'over' : ''}"><span class="dcirc">${icon('cal')}</span><div><input type="date" data-cp="deadline" value="${esc(c.deadline || '')}" aria-label="Fecha de entrega"></div><div class="tq-time"><small>Fecha de entrega</small></div></div>`;
+  const lg = S.log.filter(l => l.c === c.id).slice(-4).reverse(), KL = { e: 'Epígrafe completado', c: 'Punto de checklist', v: 'Vídeo insertado' };
+  const tl = `<div class="tq-tl">${lg.map(l => `<div class="tq-ti"><i></i><div><b>${KL[l.k] || 'Actividad'}</b><small>${esc(fDate(parseYmd(l.d)))}</small></div></div>`).join('')}${c.createdAt ? `<div class="tq-ti new"><i></i><div><b>Curso creado</b><small>${esc(fFull(new Date(c.createdAt)))}</small></div></div>` : ''}${lg.length || c.createdAt ? '' : '<p class="wg-none">Sin actividad todavía.</p>'}</div>`;
+  const side = `<aside class="tq-side"><div class="tq-st st-${st}"><h2>${s.done ? 'Terminado' : 'En curso'}</h2><button class="btn sm line" data-act="cp-status" data-id="${c.id}">Actualizar estado</button></div><button class="tp-done wide ${s.done ? 'on' : ''}" data-act="cp-status" data-id="${c.id}">${icon('tick')} ${s.done ? 'Terminado' : 'Marcar como terminado'}</button>${card}${date}<h5>Actividad</h5>${tl}</aside>`;
+  return `<div class="tq">${head}<div class="tp-body tq-body">${main}${side}</div></div>`;
+}
+function cpRender() {
+  const c = getC(ui.cpId), el = $('#tp'); if (!c) return;
+  const keep = el.querySelector('.tp-body')?.scrollTop || 0;
+  el.innerHTML = cpHTML(c); el.classList.add('open', 'cp'); el.setAttribute('aria-hidden', 'false');
+  const b = el.querySelector('.tp-body'); if (b) b.scrollTop = keep;
+}
+function openCoursePanel(id) { if (!getC(id)) return; ui.tpId = null; ui.tpDraft = null; ui.tpMore = false; ui.cpId = id; cpRender(); }
+function cpSave(t) {
+  const c = getC(ui.cpId); if (!c) return;
+  const f = t.dataset.cp; let v = t.type === 'checkbox' ? t.checked : t.value;
+  snap();
+  if (f === 'name') { v = v.trim(); if (!v) { t.value = c.name; return; } }
+  if (f === 'horas' || f === 'words' || f === 'aiVideos') { v = String(v).replace(/[^\d]/g, ''); if (f === 'aiVideos') v = Math.max(0, +v || 0); t.value = v; }
+  if (f === 'horas') { const old = c.horas; c[f] = v; if (+v > 0 && (!c.words || +c.words === planTotal(+old || 0).words)) c.words = planTotal(+v).words; const w = $('#tp [data-cp=words]'); if (w) w.value = c.words || ''; }
+  else if (f === 'proyecto') c[f] = v ? addProyecto(v) : '';
+  else if (f === 'propietario') c[f] = v.trim() || 'Pendiente';
+  else c[f] = v;
+  if (f === 'propietario' && !v.trim()) t.value = '';
+  touch(c); persist(); draw(false);
+  if (f === 'name' || f === 'masterId' || f === 'status') cpRender();
+  else if (f === 'color') $('#tp .tq-ico')?.style.setProperty('--tv', v);
+}
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.cp && e.target.closest('#tp')) cpSave(e.target); });
+document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('cp-sec')) ui.cpOpen[d.dataset.k] = d.open; }, true);
 
 /* ---------- Eventos globales ---------- */
 document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('[data-act="copy-prompt"]'); if (b) ppopShow(b); });
@@ -2443,7 +2504,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if ($('#modal-root').classList.contains('open')) closeModal();
     else if (ui.pop) { ui.pop = null; $$('.wk-pop').forEach(p => { p.hidden = true; }); $$('[data-act=cal-pop]').forEach(b => b.classList.remove('on')); }
-    else if (ui.tpId) tpClose();
+    else if (ui.tpId || ui.cpId) tpClose();
     else if (!$('#bell-pop').hidden) $('#bell-pop').hidden = true;
     else document.body.classList.remove('menu-open');
     return;
