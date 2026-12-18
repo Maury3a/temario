@@ -1447,3 +1447,8 @@ body.bare .wrap { margin-top: 16px; border-radius: 30px 30px 0 0; background: li
 .gen-tag { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 10px; background: light-dark(#fdf0c8, #4a3d12); color: light-dark(#7a5b00, #f6dc8a); font-style: normal; font-size: 11px; font-weight: 600; vertical-align: 1px; }
 .gen-url { font-weight: 500; font-size: 12.5px; } .gen-more { margin: 10px 0 0; } .gen-bad { color: var(--bad, #c0392b); margin: 0; }
 .gen-ta { min-height: 120px; max-height: 30vh; } .gen-prev { max-height: 340px; }
+.gen-own { margin: 10px 0 4px; padding: 12px 16px; border-radius: 16px; border: 1px dashed var(--line, light-dark(#d8d7cc, #2a3b34)); }
+.gen-own-q { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; font-weight: 600; }
+.gen-yn { display: inline-flex; padding: 3px; border-radius: 18px; background: var(--card); } .gen-yn button { min-width: 54px; height: 30px; padding: 0 14px; border-radius: 15px; font-size: 13.5px; font-weight: 600; color: inherit; }
+.gen-yn button.on { background: var(--forest, #0b3b2d); color: #fff; }
+.gen-own .field { margin-top: 10px; } .gen-own .tiny { margin: 8px 0 0; }

@@ -810,13 +810,14 @@ function applyTaskExtras(c, res) {
   const t = taskNoteText(res);
   if (t) c.notes.push({ id: uid('n'), text: t, at: Date.now(), pin: false });
 }
-function courseFromTask(res, defMid) {
+const genOwner = () => (ui.genOwn === 'si' && ($('#gen-own-in')?.value || '').trim()) || 'Pendiente';
+function courseFromTask(res, defMid, owner) {
   const v = res.vals;
   let masterId = res.masterId;
   if (!masterId && res.masterName) masterId = resolveMaster('__new', res.masterName);
   if (!masterId) masterId = defMid || '';
   const horas = v.horas === '' ? '' : v.horas;
-  const c = newCourse({ name: v.name || 'Curso sin nombre', masterId, code: v.code, horas, words: horas ? planTotal(+horas).words : '', deadline: v.deadline, aiVideos: v.aiVideos, empresa: v.empresa, area: v.area, facultad: v.facultad, ruta: v.ruta, proyecto: addProyecto(v.proyecto), modulo: v.modulo, alcance: v.alcance, top50: !!v.top50 });
+  const c = newCourse({ name: v.name || 'Curso sin nombre', masterId, code: v.code, horas, words: horas ? planTotal(+horas).words : '', deadline: v.deadline, aiVideos: v.aiVideos, empresa: v.empresa, area: v.area, facultad: v.facultad, ruta: v.ruta, proyecto: addProyecto(v.proyecto), propietario: owner || 'Pendiente', modulo: v.modulo, alcance: v.alcance, top50: !!v.top50 });
   c.status = v.status;
   applyTaskExtras(c, res);
   return c;
@@ -839,8 +840,8 @@ function genPrevHTML(res, defMid) {
   return `<div class="gen-sum"><b>${filled} de ${rows.length}</b> datos rellenados</div><dl class="gen-dl">${rows.map(r => `<div class="${r[1] ? '' : 'no'}"><dt>${r[0]}</dt><dd>${r[1] || '—'}</dd></div>`).join('')}</dl>${more.length ? `<p class="tiny gen-more">Guardaré también en una nota del curso: ${more.join(', ')}.</p>` : ''}`;
 }
 function genForm(masterId) {
-  ui.genMid = masterId || '';
-  modal(`${xBtn}<h2>¿Quieres usar el generador de cursos?</h2><p class="lead">Copia el texto de la tarea en la herramienta de trabajo y pégalo aquí. Relleno el nombre, el código de Innotutor, las horas, el proyecto, el módulo, el máster y el resto de datos por ti.</p><label class="field full">Texto de la tarea<textarea id="gen-text" class="gen-ta" placeholder="Solicitada&#10;01/10/2026 09:47:39&#10;Roberto Bustos Dotor&#10;Datos Requeridos&#10;Tipo (Obligatorio)&#10;Nuevo&#10;…" autofocus></textarea></label><div class="gen-prev" id="gen-prev"><p class="tiny">Cuando pegues el texto verás aquí lo que he entendido, antes de crear nada.</p></div><div class="md-acts"><button type="button" class="btn ghost left" data-act="gen-manual">No, crearlo a mano</button><button type="button" class="btn ghost" id="gen-rev" data-act="gen-review" disabled>Revisar antes</button><button type="button" class="btn pri" id="gen-go" data-act="gen-create" disabled>Crear curso</button></div>`, true);
+  ui.genMid = masterId || ''; ui.genOwn = 'no';
+  modal(`${xBtn}<h2>¿Quieres usar el generador de cursos?</h2><p class="lead">Copia el texto de la tarea en la herramienta de trabajo y pégalo aquí. Relleno el nombre, el código de Innotutor, las horas, el proyecto, el módulo, el máster y el resto de datos por ti.</p><label class="field full">Texto de la tarea<textarea id="gen-text" class="gen-ta" placeholder="Solicitada&#10;01/10/2026 09:47:39&#10;Roberto Bustos Dotor&#10;Datos Requeridos&#10;Tipo (Obligatorio)&#10;Nuevo&#10;…" autofocus></textarea></label><div class="gen-prev" id="gen-prev"><p class="tiny">Cuando pegues el texto verás aquí lo que he entendido, antes de crear nada.</p></div><div class="gen-own"><div class="gen-own-q"><span>¿Sabes qué «propietario» es?</span><span class="gen-yn" role="group" aria-label="¿Sabes qué propietario es?"><button type="button" class="on" id="gen-own-no" data-act="gen-own" data-id="no">No</button><button type="button" id="gen-own-si" data-act="gen-own" data-id="si">Sí</button></span></div><label class="field full" id="gen-own-w" hidden>Propietario del curso (la empresa)<input id="gen-own-in" placeholder="Euroinnova, Inesem, Structuralia…" autocomplete="off"></label><p class="tiny" id="gen-own-h">Si no lo sabes, el curso se crea con «Pendiente» y lo rellenas después.</p></div><div class="md-acts"><button type="button" class="btn ghost left" data-act="gen-manual">No, crearlo a mano</button><button type="button" class="btn ghost" id="gen-rev" data-act="gen-review" disabled>Revisar antes</button><button type="button" class="btn pri" id="gen-go" data-act="gen-create" disabled>Crear curso</button></div>`, true);
 }
 function genUpdate() {
   const t = $('#gen-text'); if (!t) return;
@@ -1157,15 +1158,21 @@ const ACTS = {
     });
   },
   'new-course': (t, id) => genForm(id),
+  'gen-own': (t, id) => {
+    ui.genOwn = id === 'si' ? 'si' : 'no';
+    $('#gen-own-si').classList.toggle('on', ui.genOwn === 'si'); $('#gen-own-no').classList.toggle('on', ui.genOwn === 'no');
+    $('#gen-own-w').hidden = ui.genOwn !== 'si'; $('#gen-own-h').hidden = ui.genOwn === 'si';
+    if (ui.genOwn === 'si') $('#gen-own-in').focus();
+  },
   'gen-manual': () => courseForm(null, ui.genMid),
   'gen-review': () => {
     const r = ui.genRes; if (!r || !r.ok) return;
     const v = r.vals, mid = r.masterId || (r.masterName ? '__new' : '');
-    courseForm(null, ui.genMid, { ...v, masterId: mid, newMaster: r.masterId ? '' : r.masterName, words: v.horas !== '' ? planTotal(+v.horas).words : '' });
+    courseForm(null, ui.genMid, { ...v, propietario: genOwner(), masterId: mid, newMaster: r.masterId ? '' : r.masterName, words: v.horas !== '' ? planTotal(+v.horas).words : '' });
   },
   'gen-create': () => {
     const r = ui.genRes; if (!r || !r.ok || !r.vals.name) return;
-    const c = courseFromTask(r, ui.genMid); ui.genRes = null;
+    const c = courseFromTask(r, ui.genMid, genOwner()); ui.genRes = null;
     closeModal(); persist(); ui.tab = 'indice'; openCourse(c);
     toast(`Curso «${c.name}» creado con los datos de la tarea`);
   },
