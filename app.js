@@ -1188,6 +1188,14 @@ const ACTS = {
   'hw-tab': (t, id) => { ui.hw = id; draw(false); },
   hmm: (t, id) => { ui.hmm = +id === 0 ? 0 : ui.hmm + +id; ui.hmd = null; draw(false); },
   hmday: (t, id) => { ui.hmd = id; draw(false); },
+  'cp-ck': (t, id) => { const r = findIn('checklist', id); r.x.done = !r.x.done; r.x.doneAt = r.x.done ? Date.now() : null; logAct('c', r.c.id, r.x.done); cpDone(r.c); },
+  'cp-item': (t, id) => { const f = findItem(id); f.it.done = !f.it.done; logAct('e', f.c.id, f.it.done); cpDone(f.c); },
+  'cp-vst': (t, id) => { const r = findIn('videos', id), old = r.x.status; r.x.status = VIDEO_STATES[(VIDEO_STATES.indexOf(old) + 1) % VIDEO_STATES.length]; logVideo(r.c, old, r.x.status); cpDone(r.c); },
+  'cp-ai': (t, id) => { const c = getC(ui.cpId); c.aiVideos = Math.max(0, (+c.aiVideos || 0) + +id); cpDone(c); },
+  'cp-template': () => { const c = getC(ui.cpId); c.checklist.push(...checklistFrom(S.settings.checklist)); cpDone(c); },
+  'cp-note': () => cpAdd('note'),
+  'cp-pin': (t, id) => { ACTS['pin-note'](t, id); cpRender(); },
+  'cp-delnote': (t, id) => { ACTS['del-note'](t, id); cpRender(); },
   'open-course': (t, id) => openCoursePanel(id),
   'go-course': (t, id) => { tpClose(); go('curso-' + id); },
   'cp-status': (t, id) => { ACTS['toggle-status'](t, id); cpRender(); },
@@ -2357,7 +2365,7 @@ function tpHTML(t) {
   const date = `<div class="tq-date ${over ? 'over' : ''}"><span class="dcirc">${icon('cal')}</span><div><input type="date" id="tp-date" value="${esc(t.date)}" aria-label="Fecha de entrega">${t.date ? `<button class="ib x" data-act="tp-clear-date" aria-label="Quitar fecha">${icon('x')}</button>` : ''}</div><div class="tq-time">${t.start ? `<input type="time" id="tp-start" value="${esc(t.start)}" aria-label="Hora de inicio"><span>–</span><input type="time" id="tp-end" value="${esc(t.end)}" aria-label="Hora de fin"><button class="ib x" data-act="tp-clear-time" aria-label="Quitar hora">${icon('x')}</button>` : `<button class="lnk" data-act="tp-add-time">+ Añadir hora</button>`}</div></div>`;
   const evts = [...t.comments.map(x => ({ at: x.at, k: 'cm', x })), ...(t.done && t.doneAt ? [{ at: t.doneAt, k: 'done' }] : []), ...(t.created ? [{ at: t.created, k: 'new' }] : [])].sort((p, q) => q.at - p.at);
   const tl = `<div class="tq-tl">${evts.map(v => v.k === 'cm' ? `<div class="tq-ti cm"><i></i><div><b>${esc(v.x.by)} comentó</b><small>${esc(fFull(new Date(v.at)))}</small><p>${rich(v.x.text)}</p></div><button class="ib x" data-act="tp-cm-del" data-id="${v.x.id}" aria-label="Eliminar comentario">${icon('x')}</button></div>` : `<div class="tq-ti ${v.k}"><i></i><div><b>${v.k === 'done' ? 'Tarea finalizada' : esc(me) + ' creó la tarea'}</b><small>${esc(fFull(new Date(v.at)))}</small></div></div>`).join('')}</div>`;
-  const side = `<aside class="tq-side"><div class="tq-st st-${st}"><h2>${esc(t.section)}</h2><button class="btn sm line" data-act="tp-next">Actualizar estado</button></div><button class="tp-done wide ${t.done ? 'on' : ''}" data-act="tp-done">${icon('tick')} ${t.done ? 'Finalizada' : 'Marcar como finalizada'}</button>${card}${date}<h5>Actividad</h5>${tl}</aside>`;
+  const side = `<aside class="tq-side"><div class="tq-st st-${st}"><h2>${esc(t.section)}</h2><button class="btn sm line" data-act="tp-next">Actualizar estado</button></div><button class="tp-done wide ${t.done ? 'on' : ''}" data-act="tp-done">${icon('tick')} ${t.done ? 'Finalizada' : 'Marcar como finalizada'}</button>${card}${date}<h5>Anotaciones${ns.length ? ` · ${ns.length}` : ''}</h5>${nl}</aside>`;
   const comp = `<div class="tp-comp"><textarea id="tp-cm" rows="2" placeholder="Agrega un comentario (Ctrl+Intro para enviar)"></textarea><button class="btn sm pri" data-act="tp-comment" aria-label="Enviar comentario">${icon('send')}</button></div>`;
   return `<div class="tq">${head}<div class="tp-body tq-body"><main class="tq-main">${desc}${roles}${proj}${subs}</main>${side}</div>${comp}</div>`;
 }
@@ -2389,7 +2397,7 @@ document.addEventListener('change', e => { if (e.target.closest && e.target.clos
 document.addEventListener('focusout', e => { if (e.target.id === 'tp-title') tpField(e.target, true); });
 
 /* ---------- Panel lateral del curso (desde el calendario) ---------- */
-ui.cpId = null; ui.cpOpen = { res: true, dat: true, pro: false, tar: true };
+ui.cpId = null; ui.cpOpen = { ck: true, vid: true, idx: false, tar: true, dat: true, pro: false };
 const cpSec = (k, title, body, cnt = '') => `<details class="cp-sec" data-k="${k}" ${ui.cpOpen[k] ? 'open' : ''}><summary><span>${title}${cnt ? `<em>${cnt}</em>` : ''}</span>${icon('chev-d')}</summary><div class="cp-b">${body}</div></details>`;
 const cpF = (label, inner, wide) => `<label class="cp-f ${wide ? 'wide' : ''}"><span>${label}</span>${inner}</label>`;
 const cpIn = (f, v, o = '') => `<input data-cp="${f}" value="${esc(v ?? '')}" ${o} autocomplete="off">`;
@@ -2400,14 +2408,19 @@ function cpHTML(c) {
   const dat = `<div class="cp-g">${cpF('Máster', `<select data-cp="masterId"><option value="">Sin máster</option>${S.masters.map(x => `<option value="${x.id}" ${x.id === c.masterId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`, 1)}${cpF('Código Innotutor', cpIn('code', c.code))}${cpF('Horas totales', cpIn('horas', c.horas, 'inputmode="numeric"'))}${cpF('Palabras objetivo', cpIn('words', c.words, 'inputmode="numeric"'))}${cpF('Color', `<input type="color" data-cp="color" value="${esc(col)}">`)}${cpF('Propietario (empresa)', cpIn('propietario', c.propietario, 'list="cp-empl" placeholder="Pendiente"'), 1)}</div><datalist id="cp-empl">${['Euroinnova', 'Inesem', 'Structuralia', ...SCORM_EMP].filter((v, i, r) => r.indexOf(v) === i).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
   const pro = `<div class="cp-g">${cpF('Nº de módulo', cpIn('modulo', c.modulo))}${cpF('Alcance', `<select data-cp="alcance">${['', 'Nacional', 'Internacional', 'LATAM'].map(v => `<option value="${v}" ${v === (c.alcance || '') ? 'selected' : ''}>${v || '—'}</option>`).join('')}</select>`)}${cpF('Vídeos de la IA', cpIn('aiVideos', c.aiVideos || 0, 'inputmode="numeric"'))}<label class="cp-f cp-ck"><input type="checkbox" data-cp="top50" ${c.top50 ? 'checked' : ''}><span>Proyecto TOP 50</span></label>${cpF('Proyecto', cpIn('proyecto', c.proyecto, 'list="cp-projl"'), 1)}<datalist id="cp-projl">${proyectos().map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Empresa', cpIn('empresa', c.empresa, 'list="cp-eml"'), 1)}<datalist id="cp-eml">${SCORM_EMP.map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Área', cpIn('area', c.area, 'list="cp-arl"'))}<datalist id="cp-arl">${SCORM_AREAS.map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Facultad', cpIn('facultad', c.facultad, 'list="cp-fcl"'))}<datalist id="cp-fcl">${SCORM_FAC.map(v => `<option value="${esc(v)}">`).join('')}</datalist>${cpF('Ruta / carpeta', cpIn('ruta', c.ruta), 1)}</div>`;
   const tar = `<div class="cp-tl">${tasks.map(x => `<button class="wg-it ${x.done ? 'done' : ''}" style="--tc:${x.color || '#7C9A82'}" data-act="open-task" data-id="${x.id}"><i></i><span><b>${esc(x.title)}</b><small>${x.date ? esc(fDate(parseYmd(x.date))) : 'Sin fecha'}${x.start ? ' · ' + esc(evTime(x)) : ''}</small></span></button>`).join('') || '<p class="wg-none">Este curso aún no tiene tareas.</p>'}<button class="wg-add" data-act="new-task" data-cid="${c.id}">${icon('plus')} Nueva tarea</button></div>`;
-  const main = `<main class="tq-main">${m ? `<p class="cp-m">${esc(m.name)}</p>` : ''}${cpSec('dat', 'Datos del curso', dat)}${cpSec('pro', 'Producto y proyecto', pro)}${cpSec('tar', 'Tareas', tar, tasks.length || '')}</main>`;
+  const ckRows = c.checklist.map(k => `<div class="it ${k.done ? 'done on' : ''}"><button class="ck" data-act="cp-ck" data-id="${k.id}" aria-pressed="${!!k.done}" aria-label="Marcar tarea">${icon('tick')}</button><span class="ed">${esc(k.text)}</span></div>`).join('');
+  const ck = `<div class="cp-list">${ckRows || '<p class="wg-none">Este curso aún no tiene checklist.</p>'}<label class="cp-add">${icon('plus')}<input data-cpin="ck" placeholder="Añadir tarea a la checklist (Intro para guardar)" autocomplete="off"></label>${c.checklist.length ? '' : `<button class="btn sm line" data-act="cp-template">Poner la plantilla (${plural(S.settings.checklist.length, 'tarea', 'tareas')})</button>`}</div>`;
+  const vidRows = c.videos.map(v => `<div class="cp-vr"><button class="vcode" data-act="copy-code" data-id="${v.id}" title="Copiar código">${esc(v.code || '—')}</button><span class="ed">${esc(v.title)}</span><button class="st ${v.status}" data-act="cp-vst" data-id="${v.id}" title="Cambiar estado">${VIDEO_LABEL[v.status] || v.status}</button></div>`).join('');
+  const vid = `<div class="cp-list"><div class="cp-ai"><span>${icon('spark')} Vídeos dados por la IA</span><button class="ib" data-act="cp-ai" data-id="-1" aria-label="Uno menos" ${c.aiVideos ? '' : 'disabled'}>${icon('minus')}</button><b>${+c.aiVideos || 0}</b><button class="ib" data-act="cp-ai" data-id="1" aria-label="Uno más">${icon('plus')}</button></div>${vidRows || '<p class="wg-none">Sin vídeos de la videoteca todavía.</p>'}<div class="cp-vadd"><input data-cpin="vc" placeholder="VID" aria-label="Código del vídeo"><input data-cpin="vt" placeholder="Nombre del vídeo (Intro para añadir)" aria-label="Nombre del vídeo" autocomplete="off"></div></div>`;
+  const idx = c.units.length ? `<div class="cp-list">${c.units.map(u => { const d = u.items.filter(i => i.done).length; return `<div class="cp-u"><b>Unidad ${esc(u.num)}. ${esc(u.title)}</b><small>${d}/${u.items.length}</small></div>${u.items.map(it => `<div class="it ${it.done ? 'done on' : ''} ${it.level === 3 ? 'l3' : ''}"><button class="ck" data-act="cp-item" data-id="${it.id}" aria-pressed="${!!it.done}" aria-label="Marcar epígrafe">${icon('tick')}</button><span class="n">${esc(it.num)}</span><span class="ed">${esc(it.title)}</span></div>`).join('')}`; }).join('')}</div>` : '<p class="wg-none">Este curso aún no tiene índice. Impórtalo desde el curso.</p>';
+  const main = `<main class="tq-main">${m ? `<p class="cp-m">${esc(m.name)}</p>` : ''}${cpSec('ck', 'Checklist', ck, s.k ? `${s.kd}/${s.k}` : '')}${cpSec('vid', 'Vídeos', vid, s.v || (s.ai ? `0+${s.ai}` : ''))}${cpSec('idx', 'Índice', idx, s.e ? `${s.ed}/${s.e}` : '')}${cpSec('tar', 'Tareas', tar, tasks.length || '')}${cpSec('dat', 'Datos del curso', dat)}${cpSec('pro', 'Producto y proyecto', pro)}</main>`;
   const bar = (l, d, t) => `<div class="cp-pb"><span>${l}</span><div><i style="width:${pctOf(d, t)}%"></i></div><b>${d}/${t}</b></div>`;
   const left = c.deadline && !s.done ? leftText(c.deadline) : '';
   const card = `<div class="tq-card st-${st}"><h4>Progreso del curso · ${s.pct}%</h4><div class="cp-bars">${bar('Epígrafes', s.ed, s.e)}${bar('Checklist', s.kd, s.k)}${bar('Vídeos', s.vd, s.v)}</div>${left ? `<p class="cp-left ${over ? 'late' : ''}">${esc(left)}</p>` : ''}</div>`;
   const date = `<div class="tq-date ${over ? 'over' : ''}"><span class="dcirc">${icon('cal')}</span><div><input type="date" data-cp="deadline" value="${esc(c.deadline || '')}" aria-label="Fecha de entrega"></div><div class="tq-time"><small>Fecha de entrega</small></div></div>`;
-  const lg = S.log.filter(l => l.c === c.id).slice(-4).reverse(), KL = { e: 'Epígrafe completado', c: 'Punto de checklist', v: 'Vídeo insertado' };
-  const tl = `<div class="tq-tl">${lg.map(l => `<div class="tq-ti"><i></i><div><b>${KL[l.k] || 'Actividad'}</b><small>${esc(fDate(parseYmd(l.d)))}</small></div></div>`).join('')}${c.createdAt ? `<div class="tq-ti new"><i></i><div><b>Curso creado</b><small>${esc(fFull(new Date(c.createdAt)))}</small></div></div>` : ''}${lg.length || c.createdAt ? '' : '<p class="wg-none">Sin actividad todavía.</p>'}</div>`;
-  const side = `<aside class="tq-side"><div class="tq-st st-${st}"><h2>${s.done ? 'Terminado' : 'En curso'}</h2><button class="btn sm line" data-act="cp-status" data-id="${c.id}">Actualizar estado</button></div><button class="tp-done wide ${s.done ? 'on' : ''}" data-act="cp-status" data-id="${c.id}">${icon('tick')} ${s.done ? 'Terminado' : 'Marcar como terminado'}</button>${card}${date}<h5>Actividad</h5>${tl}</aside>`;
+  const ns = c.notes.slice().sort((x, y) => (y.pin - x.pin) || (y.at - x.at));
+  const nl = `<div class="cp-nsay"><textarea data-cpin="note" rows="3" placeholder="Escribe una anotación sobre el curso… (Ctrl+Intro para guardar)" aria-label="Nueva anotación"></textarea><button class="btn sm pri" data-act="cp-note">${icon('send')} Guardar</button></div><div class="cp-nl">${ns.map(n => `<div class="cp-nb ${n.pin ? 'pin' : ''}"><p>${rich(n.text)}</p><div><time>${esc(fWhen(n.at))}</time><span><button class="ib" data-act="cp-pin" data-id="${n.id}" aria-label="${n.pin ? 'Desfijar nota' : 'Fijar nota'}">${icon('pin')}</button><button class="ib" data-act="cp-delnote" data-id="${n.id}" aria-label="Eliminar nota">${icon('trash')}</button></span></div></div>`).join('') || '<p class="wg-none">Todavía no hay anotaciones en este curso.</p>'}</div>`;
+  const side = `<aside class="tq-side"><div class="tq-st st-${st}"><h2>${s.done ? 'Terminado' : 'En curso'}</h2><button class="btn sm line" data-act="cp-status" data-id="${c.id}">Actualizar estado</button></div><button class="tp-done wide ${s.done ? 'on' : ''}" data-act="cp-status" data-id="${c.id}">${icon('tick')} ${s.done ? 'Terminado' : 'Marcar como terminado'}</button>${card}${date}<h5>Anotaciones${ns.length ? ` · ${ns.length}` : ''}</h5>${nl}</aside>`;
   return `<div class="tq">${head}<div class="tp-body tq-body">${main}${side}</div></div>`;
 }
 function cpRender() {
@@ -2416,6 +2429,22 @@ function cpRender() {
   el.innerHTML = cpHTML(c); el.classList.add('open', 'cp'); el.setAttribute('aria-hidden', 'false');
   const b = el.querySelector('.tp-body'); if (b) b.scrollTop = keep;
 }
+function cpDone(c, focus) { touch(c); persist(); draw(false); cpRender(); if (focus) $(`#tp [data-cpin=${focus}]`)?.focus(); }
+function cpAdd(kind) {
+  const c = getC(ui.cpId); if (!c) return;
+  const inp = $(`#tp [data-cpin=${kind === 'vc' ? 'vt' : kind}]`); if (!inp) return; const v = inp.value.trim();
+  if (!v) { inp.focus(); return; }
+  snap();
+  if (kind === 'ck') c.checklist.push(...checklistFrom([v]));
+  else if (kind === 'vt' || kind === 'vc') c.videos.push({ id: uid('v'), code: ($('#tp [data-cpin=vc]')?.value || '').trim(), title: v, unitId: '', status: 'pendiente', url: '', duration: '', notes: '' });
+  else if (kind === 'note') { c.notes.push({ id: uid('n'), text: v, at: Date.now(), pin: false }); logAct('n', c.id); }
+  cpDone(c, kind === 'vc' ? 'vt' : kind);
+}
+document.addEventListener('keydown', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.cpin) return;
+  if (t.dataset.cpin === 'note') { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); cpAdd('note'); } }
+  else if (e.key === 'Enter') { e.preventDefault(); cpAdd(t.dataset.cpin); }
+});
 function openCoursePanel(id) { if (!getC(id)) return; ui.tpId = null; ui.tpDraft = null; ui.tpMore = false; ui.cpId = id; cpRender(); }
 function cpSave(t) {
   const c = getC(ui.cpId); if (!c) return;
