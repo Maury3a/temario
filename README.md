@@ -41,7 +41,7 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 ## Novedades
 - **Inicio estilo iOS**: widgets redondeados (Hoy, Anillos, Próxima entrega, Vídeos, Actividad, Cursos por máster, Incidencias, Epígrafes) y **agenda mensual** en lugar de la semanal.
 - **Cursos por pestañas**: Checklist, Vídeos, Índice y Anotaciones; solo se ve una a la vez (la pestaña activa se marca en blanco).
-- **Panel lateral de curso** en el calendario y en Inicio: diseño de «Agregar tarea», con checklist, vídeos, índice y tareas del curso a la izquierda (se pueden marcar y añadir desde el propio panel), parámetros editables y plegables, y a la derecha un sitio para las anotaciones del curso. Botón «Ir al curso» arriba.
+- **Panel lateral de curso** (calendario e Inicio) con diseño tipo Asana: una columna con estado, máster, entrega, propietario y proyecto editables; checklist, vídeos, índice y tareas del curso desplegables; pestañas de Anotaciones / Toda la actividad y caja de anotaciones abajo. Claro y oscuro con los colores de la web, y se cierra al pulsar fuera o con Esc.
 - El generador de cursos pregunta el propietario con «Sí» marcado por defecto.
 
 - **Eliminar curso desde su página**: botón «Eliminar curso» en la portada de cada curso (pide confirmación y lo manda a la papelera, de donde se restaura con todo su contenido).
