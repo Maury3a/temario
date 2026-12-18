@@ -1436,3 +1436,14 @@ body.bare .wrap { margin-top: 16px; border-radius: 30px 30px 0 0; background: li
 @media (max-width: 1100px) { .hm-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-widgets > :last-child:nth-child(4n+3), .hm-widgets > :last-child:nth-child(4n+2) { grid-column: auto; } }
 @media (max-width: 620px) { .hm-widgets { grid-template-columns: 1fr; } }
 .hm-gauge text { font-size: 24px; }
+
+/* Generador de cursos */
+.gen-ta { min-height: 190px; max-height: 40vh; font-size: 13px; line-height: 1.45; resize: vertical; }
+.gen-prev { margin: 12px 0 4px; padding: 14px 16px; border-radius: 16px; background: var(--card); max-height: 300px; overflow: auto; }
+.gen-sum { font-size: 14px; margin-bottom: 10px; } .gen-sum b { color: var(--mint-d); }
+.gen-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; margin: 0; }
+.gen-dl div { min-width: 0; } .gen-dl dt { font-size: 11.5px; color: var(--ink-3, #7b807a); letter-spacing: .02em; } .gen-dl dd { margin: 1px 0 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.gen-dl .no dd { color: var(--ink-3, #9a9f98); font-weight: 400; }
+.gen-tag { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 10px; background: light-dark(#fdf0c8, #4a3d12); color: light-dark(#7a5b00, #f6dc8a); font-style: normal; font-size: 11px; font-weight: 600; vertical-align: 1px; }
+.gen-url { font-weight: 500; font-size: 12.5px; } .gen-more { margin: 10px 0 0; } .gen-bad { color: var(--bad, #c0392b); margin: 0; }
+.gen-ta { min-height: 120px; max-height: 30vh; } .gen-prev { max-height: 340px; }

@@ -364,3 +364,90 @@ Tema 3. Costes
 
   return s;
 }
+
+/* ---------- Generador de cursos: lee el texto de una tarea de la herramienta de trabajo ----------
+   Función pura (sin DOM). `o` = { projects, masters:[{id,name}], emps, areas, facs, profileName } */
+function parseTaskText(raw, o = {}) {
+  const nz = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const TSX = '\\d{1,2}\\/\\d{1,2}\\/\\d{4}\\s+\\d{1,2}:\\d{2}(?::\\d{2})?';
+  const ST = 'solicitada|asignada|iniciada|terminada|validada|rechazada|pausada|en pausa|cancelada|anulada|reasignada|devuelta|aprobada|finalizada|cerrada';
+  const RANK = { solicitada: 1, asignada: 2, reasignada: 2, iniciada: 3, pausada: 3, 'en pausa': 3, devuelta: 3, rechazada: 3, terminada: 4, finalizada: 4, validada: 5, aprobada: 5, cerrada: 5 };
+  const STATE_ONLY = new RegExp(`^(${ST})$`, 'i'), STATE_TS = new RegExp(`^(${ST})\\s+(${TSX})(?:\\s+(.+))?$`, 'i');
+  const TSL = new RegExp(`^(${TSX})(?:\\s+(.+))?$`);
+  const LABEL = /^(.{2,100}?)\s*\(\s*(obligatorio|opcional)\b[^)]*\)\s*:?$/i;
+  const lines = String(raw || '').replace(/\r/g, '').split('\n');
+  const secs = []; let cur = null, fld = null, expAuthor = false;
+  const open = (state, ts, author) => { cur = { state: state.toLowerCase(), ts: ts || '', author: author || '', fields: [] }; secs.push(cur); fld = null; };
+  for (const l0 of lines) {
+    const l = l0.trim();
+    if (!l) { if (fld) fld.v.push(''); continue; }
+    if (expAuthor) {
+      expAuthor = false;
+      if (!LABEL.test(l) && !STATE_ONLY.test(l) && !STATE_TS.test(l) && !TSL.test(l) && !/^datos requeridos$/i.test(l)) { if (cur && !cur.author) cur.author = l; fld = null; continue; }
+    }
+    let m;
+    if ((m = l.match(STATE_ONLY))) { open(m[1]); expAuthor = false; continue; }
+    if ((m = l.match(STATE_TS))) { open(m[1], m[2], m[3]); continue; }
+    if ((m = l.match(TSL))) { if (!cur) open(''); if (!cur.ts) cur.ts = m[1]; if (m[2]) { if (!cur.author) cur.author = m[2].trim(); } else expAuthor = true; fld = null; continue; }
+    if (/^datos requeridos$/i.test(l) || /^editado por:?/i.test(l)) { fld = null; continue; }
+    if ((m = l.match(LABEL))) { if (!cur) open(''); fld = { label: m[1].trim(), v: [] }; cur.fields.push(fld); continue; }
+    if (fld) fld.v.push(l0.replace(/\s+$/, ''));
+  }
+  const F = secs.flatMap(s => s.fields.map(f => { let v = f.v.join('\n').trim(); if (/^vac[ií]o$/i.test(v)) v = ''; return { key: nz(f.label), val: v, state: s.state, author: s.author }; }));
+  const get = (re, st) => F.find(f => re.test(f.key) && f.val && (!st || st.includes(f.state)))?.val || '';
+  const num = s => { const n = parseFloat(String(s).replace(',', '.').replace(/[^\d.]/g, '')); return Number.isFinite(n) ? n : ''; };
+  const iso = s => { const m = String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+  const allText = F.map(f => f.val).join('\n');
+  const obs = F.filter(f => /^observaciones/.test(f.key) && f.val).map(f => f.val).join('\n');
+  const vals = {}, src = {};
+  vals.name = get(/^nombre (aaff|af|de la af|del curso|de la accion formativa)\b/) || get(/^(denominacion|titulo)\b/);
+  const cod = get(/^codigo innotutor/); vals.code = (cod.match(/\d{4,8}-\d{3,4}/) || [cod])[0].trim();
+  vals.horas = num(get(/^n de horas\b|^horas$|^numero de horas/));
+  const pj = get(/^proyecto$/);
+  if (pj) { const k = nz(pj), hit = (o.projects || []).find(p => nz(p) === k || nz(p).includes(k) || k.includes(nz(p))); vals.proyecto = hit || pj; src.proyecto = hit ? 'conocido' : 'nuevo'; } else vals.proyecto = '';
+  const rt = get(/^ruta de proyecto/) || get(/^ruta de carpeta/) || get(/^ruta$/); vals.ruta = (rt.match(/https?:\/\/\S+/) || [rt])[0].trim();
+  const fl = get(/^fecha limite de entrega/), fc = get(/^fecha cliente/);
+  vals.deadline = iso(fl) || iso(fc);
+  const rk = Math.max(0, ...secs.map(s => RANK[s.state] || 0));
+  vals.status = rk >= 4 ? 'terminado' : 'curso';
+  const own = secs.find(s => s.state === 'iniciada' && s.author) || secs.find(s => s.state === 'terminada' && s.author);
+  if (own) { vals.propietario = own.author; src.propietario = 'texto'; } else if (o.profileName) { vals.propietario = o.profileName; src.propietario = 'perfil'; } else vals.propietario = '';
+  const mm = obs.match(/\bM[OÓ]D(?:ULO)?\.?\s*(\d{1,3})\s+(?:de|del)\s+(.+?)(?=\.\s|\.$|\n|$)/i);
+  vals.modulo = mm ? mm[1] : '';
+  const mname = mm ? mm[2].trim() : '';
+  const al = obs.match(/m[aá]ster\s+(nacional|internacional|latam)\b/i) || obs.match(/contenido\s+(nacional|internacional|latam)\b/i);
+  vals.alcance = al ? (al[1].toLowerCase() === 'latam' ? 'LATAM' : al[1][0].toUpperCase() + al[1].slice(1).toLowerCase()) : '';
+  vals.top50 = /top\s*50/i.test(obs);
+  const ia = obs.match(/vien(?:e|en)\s+(\d+)\s+v[ií]deos?\s+introducidos?\s+por\s+la\s+ia/i);
+  vals.aiVideos = ia ? +ia[1] : 0;
+  const pick = (re, list) => { const v = get(re); if (!v) return ''; const k = nz(v); return (list || []).find(x => nz(x) === k) || ''; };
+  vals.empresa = pick(/^empresa vinculada/, o.emps); vals.area = pick(/^area$/, o.areas); vals.facultad = pick(/^facultad$/, o.facs);
+  if (vals.name && (!vals.area || !vals.facultad)) {
+    const k = ' ' + nz(vals.name) + ' ';
+    const RULES = [
+      [/ (inteligencia artificial|ia|machine learning|deep learning|datos|data|big data|python|analitica|estadistica) /, 'IT', 'CIENCIA DE DATOS E INTELIGENCIA ARTIFICIAL'],
+      [/ (ciberseguridad|seguridad|cloud|devops|devsecops|kubernetes|docker|redes|infraestructura) /, 'IT', 'CIBERSEGURIDAD Y CLOUD COMPUTING'],
+      [/ (excel|word|powerpoint|office|microsoft|ofimatica|outlook|access) /, 'IT', 'NUEVAS TECNOLOGIAS'],
+      [/ (programacion|software|web|desarrollo|java|javascript|sql|bases de datos|bim) /, 'IT', 'PROGRAMACION Y DESARROLLO DE SOFTWARE'],
+      [/ (robotica|ingenieria|industria|industrial|energia|proyectos|construccion|automatizacion) /, 'SCIENCE AND ENGINEERING', 'INGENIERIA'],
+      [/ (marketing|ventas|seo) /, 'BUSINESS', 'MARKETING DIGITAL'],
+      [/ (finanzas|inversiones|bolsa) /, 'BUSINESS', 'INVERSIONES Y FINANZAS'],
+      [/ (recursos humanos|rrhh) /, 'BUSINESS', 'RECURSOS HUMANOS']
+    ];
+    const r = RULES.find(x => x[0].test(k));
+    if (r) {
+      const fa = (o.areas || []).find(x => nz(x) === nz(r[1])), ff = (o.facs || []).find(x => nz(x) === nz(r[2]));
+      if (!vals.area && fa) { vals.area = fa; src.area = 'sugerido'; }
+      if (!vals.facultad && ff) { vals.facultad = ff; src.facultad = 'sugerido'; }
+    }
+  }
+  const mk = nz(mname);
+  const mhit = mk ? (o.masters || []).find(x => nz(x.name) === mk) || (o.masters || []).find(x => nz(x.name).includes(mk) || mk.includes(nz(x.name))) : null;
+  const extra = {
+    tipo: get(/^tipo$/), udis: { nueva: num(get(/^n de udis nueva redaccion/)), revision: num(get(/^n de udis revision/)), ctx: num(get(/^n de udis contextualizacion/)) },
+    fechaCliente: iso(fc), codigoProducto: get(/^codigo de producto/), indicaciones: get(/^indicaciones/), observaciones: obs,
+    scormId: (allText.match(/scormizar[^:\n]*:\s*(\d+)/i) || [])[1] || '', afo: (allText.match(/\bAFO[0-9A-Z]{5,}\b/) || [])[0] || '', horasEjecucion: num(get(/^tiempo de ejecucion/))
+  };
+  const ok = !!(vals.name || vals.code);
+  return { ok, vals, src, masterName: mname, masterId: mhit ? mhit.id : '', extra, state: Object.keys(RANK).find(s => RANK[s] === rk) || '' };
+}

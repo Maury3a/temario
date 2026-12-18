@@ -781,11 +781,75 @@ function ask(title, text, okLabel, fn) {
 function masterForm(m) {
   modal(`${xBtn}<h2>${m ? 'Editar máster' : 'Nuevo máster'}</h2><p class="lead">Agrupa los cursos que pertenecen al mismo programa.</p><form class="form" data-form="master" data-id="${m?.id || ''}"><label class="field">Nombre<input id="f-mname" name="name" required value="${esc(m?.name || '')}" placeholder="Máster en …" autofocus></label><label class="field">Código o siglas (opcional)<input id="f-mcode" name="code" value="${esc(m?.code || '')}" placeholder="MIA"></label><div class="md-acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${m ? 'Guardar' : 'Crear máster'}</button></div></form>`);
 }
-const masterOptions = (sel, none = false) => (none ? `<option value="" ${sel ? '' : 'selected'}>Sin máster</option>` : '') + S.masters.map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.name)}</option>`).join('') + `<option value="__new" ${S.masters.length || none ? '' : 'selected'}>＋ Nuevo máster…</option>`;
-function courseForm(c, masterId) {
-  const mid = c ? (getM(c.masterId) ? c.masterId : '') : (masterId || S.masters[0]?.id || '');
+const masterOptions = (sel, none = false) => (none ? `<option value="" ${sel ? '' : 'selected'}>Sin máster</option>` : '') + S.masters.map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.name)}</option>`).join('') + `<option value="__new" ${sel === '__new' || !(S.masters.length || none) ? 'selected' : ''}>＋ Nuevo máster…</option>`;
+function courseForm(c, masterId, pre) {
+  const v = c || pre || null;
+  const mid = c ? (getM(c.masterId) ? c.masterId : '') : (pre?.masterId || masterId || S.masters[0]?.id || '');
   const idx = c ? '' : `<div class="imp"><label class="field">Índice del curso (opcional)<textarea id="f-itext" name="text" placeholder="Tema 1. Introducción&#10;1.1. Primer epígrafe&#10;1.2. Segundo epígrafe&#10;Tema 2. …"></textarea></label><div class="field">Vista previa<div class="prev" id="f-iprev">${previewHTML([])}</div></div></div><label class="switch"><input type="checkbox" name="tpl" checked> Poner la checklist de plantilla (${plural(S.settings.checklist.length, 'tarea', 'tareas')})</label>`;
-  modal(`${xBtn}<h2>${c ? 'Editar curso' : 'Crear curso'}</h2><p class="lead">${c ? 'Cambia los datos del curso.' : 'Elige el máster al que pertenece, pega el índice si ya lo tienes y listo. Lo demás se puede completar después.'}</p><form class="form" data-form="course" data-id="${c?.id || ''}"><div class="fgrid"><label class="field full">Nombre del curso<input id="f-cname" name="name" required value="${esc(c?.name || '')}" autofocus></label><label class="field full">Máster<select id="f-cmaster" name="master">${masterOptions(mid, true)}</select></label><label class="field full" id="f-newm-w" hidden>Nombre del nuevo máster<input id="f-newm" name="newMaster" placeholder="Máster en …"></label><label class="field">Código de Innotutor<input id="f-ccode" name="code" value="${esc(c?.code || c?.innotutor || '')}"></label><label class="field">Número total de horas<input id="f-chor" name="horas" type="number" min="0" step="1" inputmode="numeric" value="${esc(c?.horas || '')}"></label><label class="field">Palabras objetivo<input id="f-cwords" name="words" type="number" min="0" step="50" inputmode="numeric" value="${esc(c?.words || '')}"></label><p class="tiny" id="f-chint">${esc(planHint(c?.horas))}</p><label class="field">Fecha de entrega<input id="f-cdl" name="deadline" type="date" value="${esc(c?.deadline || '')}"></label><label class="field">Estado<select id="f-cstatus" name="status"><option value="curso">En curso</option><option value="terminado" ${c?.status === 'terminado' ? 'selected' : ''}>Terminado</option></select></label><label class="field">Vídeos dados por la IA<input id="f-cai" name="aiVideos" type="number" min="0" step="1" inputmode="numeric" value="${esc(c?.aiVideos || 0)}"></label><h3 class="fg-h">Datos para la tarea de scormizar</h3><label class="field">Nº de módulo<input id="f-cmod" name="modulo" inputmode="numeric" value="${esc(c?.modulo || '')}" placeholder="11"></label><label class="field">Alcance<select id="f-calc" name="alcance"><option value="">Elige…</option>${SCORM_ALC.map(a => `<option value="${a}" ${c?.alcance === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label><label class="switch field full"><input type="checkbox" name="top50" ${c?.top50 ? 'checked' : ''}> Proyecto TOP 50</label><label class="field full">Empresa vinculada (opcional)<select id="f-cemp" name="empresa">${scormOpts(SCORM_EMP, c?.empresa, 'Sin empresa vinculada')}</select></label><label class="field">Área<select id="f-carea" name="area">${scormOpts(SCORM_AREAS, c?.area, 'Elige…')}</select></label><label class="field">Facultad<select id="f-cfac" name="facultad">${scormOpts(SCORM_FAC, c?.facultad, 'Elige…')}</select></label><label class="field full">Ruta<input id="f-cruta" name="ruta" value="${esc(c?.ruta || '')}"></label><label class="field full">Proyecto formativo<select id="f-cproj" name="proyecto">${projOpts(c?.proyecto)}</select></label><label class="field full" id="f-newp-w" hidden>Nombre del nuevo proyecto<input id="f-newp" name="newProyecto" placeholder="(SIGLA) NOMBRE DEL PROYECTO"></label><label class="field full">Propietario<input id="f-cprop" name="propietario" value="${esc(c?.propietario || '')}"></label></div>${idx}<div class="md-acts">${c ? `<button type="button" class="btn ghost danger left" data-act="del-course" data-id="${c.id}">${icon('trash')} Eliminar</button>` : `<span class="tiny left" id="f-icount"></span>`}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${c ? 'Guardar' : 'Crear curso'}</button></div></form>`, !c);
+  modal(`${xBtn}<h2>${c ? 'Editar curso' : 'Crear curso'}</h2><p class="lead">${c ? 'Cambia los datos del curso.' : 'Elige el máster al que pertenece, pega el índice si ya lo tienes y listo. Lo demás se puede completar después.'}</p><form class="form" data-form="course" data-id="${c?.id || ''}"><div class="fgrid"><label class="field full">Nombre del curso<input id="f-cname" name="name" required value="${esc(v?.name || '')}" autofocus></label><label class="field full">Máster<select id="f-cmaster" name="master">${masterOptions(mid, true)}</select></label><label class="field full" id="f-newm-w" ${mid === '__new' ? '' : 'hidden'}>Nombre del nuevo máster<input id="f-newm" name="newMaster" value="${esc(pre?.newMaster || '')}" placeholder="Máster en …"></label>${pre ? '<input type="hidden" name="gen" value="1">' : ''}<label class="field">Código de Innotutor<input id="f-ccode" name="code" value="${esc(v?.code || v?.innotutor || '')}"></label><label class="field">Número total de horas<input id="f-chor" name="horas" type="number" min="0" step="1" inputmode="numeric" value="${esc(v?.horas || '')}"></label><label class="field">Palabras objetivo<input id="f-cwords" name="words" type="number" min="0" step="50" inputmode="numeric" value="${esc(v?.words || '')}"></label><p class="tiny" id="f-chint">${esc(planHint(v?.horas))}</p><label class="field">Fecha de entrega<input id="f-cdl" name="deadline" type="date" value="${esc(v?.deadline || '')}"></label><label class="field">Estado<select id="f-cstatus" name="status"><option value="curso">En curso</option><option value="terminado" ${v?.status === 'terminado' ? 'selected' : ''}>Terminado</option></select></label><label class="field">Vídeos dados por la IA<input id="f-cai" name="aiVideos" type="number" min="0" step="1" inputmode="numeric" value="${esc(v?.aiVideos || 0)}"></label><h3 class="fg-h">Datos para la tarea de scormizar</h3><label class="field">Nº de módulo<input id="f-cmod" name="modulo" inputmode="numeric" value="${esc(v?.modulo || '')}" placeholder="11"></label><label class="field">Alcance<select id="f-calc" name="alcance"><option value="">Elige…</option>${SCORM_ALC.map(a => `<option value="${a}" ${v?.alcance === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label><label class="switch field full"><input type="checkbox" name="top50" ${v?.top50 ? 'checked' : ''}> Proyecto TOP 50</label><label class="field full">Empresa vinculada (opcional)<select id="f-cemp" name="empresa">${scormOpts(SCORM_EMP, v?.empresa, 'Sin empresa vinculada')}</select></label><label class="field">Área<select id="f-carea" name="area">${scormOpts(SCORM_AREAS, v?.area, 'Elige…')}</select></label><label class="field">Facultad<select id="f-cfac" name="facultad">${scormOpts(SCORM_FAC, v?.facultad, 'Elige…')}</select></label><label class="field full">Ruta<input id="f-cruta" name="ruta" value="${esc(v?.ruta || '')}"></label><label class="field full">Proyecto formativo<select id="f-cproj" name="proyecto">${projOpts(v?.proyecto)}</select></label><label class="field full" id="f-newp-w" hidden>Nombre del nuevo proyecto<input id="f-newp" name="newProyecto" placeholder="(SIGLA) NOMBRE DEL PROYECTO"></label><label class="field full">Propietario<input id="f-cprop" name="propietario" value="${esc(v?.propietario || '')}"></label></div>${idx}<div class="md-acts">${c ? `<button type="button" class="btn ghost danger left" data-act="del-course" data-id="${c.id}">${icon('trash')} Eliminar</button>` : `<span class="tiny left" id="f-icount"></span>`}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${c ? 'Guardar' : 'Crear curso'}</button></div></form>`, !c);
+}
+
+/* ---------- Generador de cursos (texto de la herramienta de trabajo → curso) ---------- */
+const genOpts = () => ({ projects: proyectos(), masters: S.masters.map(m => ({ id: m.id, name: m.name })), emps: SCORM_EMP, areas: SCORM_AREAS, facs: SCORM_FAC, profileName: S.profile.name || '' });
+function taskNoteText(res) {
+  const x = res.extra, u = x.udis, L = [];
+  if (x.tipo) L.push(`Tipo: ${x.tipo}`);
+  const ud = [['nueva redacción', u.nueva], ['revisión', u.revision], ['contextualización', u.ctx]].filter(p => p[1] !== '').map(p => `${p[0]} ${p[1]}`);
+  if (ud.length) L.push(`Nº de UDIS: ${ud.join(' · ')}`);
+  if (x.fechaCliente) L.push(`Fecha cliente: ${fDate ? fDate(parseYmd(x.fechaCliente)) : x.fechaCliente}`);
+  if (x.codigoProducto) L.push(`Código de producto: ${x.codigoProducto}`);
+  if (x.indicaciones) L.push(`Indicaciones: ${x.indicaciones}`);
+  if (x.afo) L.push(`Código AFO: ${x.afo}`);
+  if (x.scormId) L.push(`ID tarea Scormizar material: ${x.scormId}`);
+  if (x.horasEjecucion !== '') L.push(`Tiempo de ejecución: ${x.horasEjecucion} h`);
+  if (x.observaciones) L.push('', 'Observaciones de la tarea:', x.observaciones);
+  return L.length ? ['Datos de la tarea (generador de cursos)', ...L].join('\n') : '';
+}
+function applyTaskExtras(c, res) {
+  c.tarea = { tipo: res.extra.tipo, udis: res.extra.udis, fechaCliente: res.extra.fechaCliente, codigoProducto: res.extra.codigoProducto, indicaciones: res.extra.indicaciones, scormId: res.extra.scormId, afo: res.extra.afo };
+  const t = taskNoteText(res);
+  if (t) c.notes.push({ id: uid('n'), text: t, at: Date.now(), pin: false });
+}
+function courseFromTask(res, defMid) {
+  const v = res.vals;
+  let masterId = res.masterId;
+  if (!masterId && res.masterName) masterId = resolveMaster('__new', res.masterName);
+  if (!masterId) masterId = defMid || '';
+  const horas = v.horas === '' ? '' : v.horas;
+  const c = newCourse({ name: v.name || 'Curso sin nombre', masterId, code: v.code, horas, words: horas ? planTotal(+horas).words : '', deadline: v.deadline, aiVideos: v.aiVideos, empresa: v.empresa, area: v.area, facultad: v.facultad, ruta: v.ruta, proyecto: addProyecto(v.proyecto), propietario: v.propietario, modulo: v.modulo, alcance: v.alcance, top50: !!v.top50 });
+  c.status = v.status;
+  applyTaskExtras(c, res);
+  return c;
+}
+function genPrevHTML(res, defMid) {
+  const v = res.vals, ex = res.extra;
+  const mTxt = res.masterId ? esc(getM(res.masterId).name) : res.masterName ? `${esc(res.masterName)} <i class="gen-tag">máster nuevo</i>` : (defMid && getM(defMid) ? esc(getM(defMid).name) : '');
+  const tg = k => v[k] && res.src[k] === 'sugerido' ? ' <i class="gen-tag">sugerido por el nombre</i>' : '';
+  const rows = [
+    ['Nombre del curso', esc(v.name)], ['Máster', mTxt], ['Código de Innotutor', esc(v.code)],
+    ['Horas', v.horas !== '' ? `${fmtN(v.horas)} h · ${fmtN(planTotal(+v.horas).words)} palabras objetivo` : ''],
+    ['Proyecto formativo', v.proyecto ? esc(v.proyecto) + (res.src.proyecto === 'nuevo' ? ' <i class="gen-tag">proyecto nuevo</i>' : '') : ''],
+    ['Nº de módulo', esc(v.modulo)], ['Alcance', esc(v.alcance)], ['Proyecto TOP 50', v.top50 ? 'Sí' : ''],
+    ['Ruta', v.ruta ? `<span class="gen-url">${esc(v.ruta)}</span>` : ''], ['Fecha de entrega', v.deadline ? esc(fDate(parseYmd(v.deadline))) : ''],
+    ['Propietario', esc(v.propietario) + (v.propietario && res.src.propietario === 'perfil' ? ' <i class="gen-tag">tu perfil</i>' : '')],
+    ['Área', esc(v.area) + tg('area')], ['Facultad', esc(v.facultad) + tg('facultad')], ['Estado', v.status === 'terminado' ? 'Terminado' : 'En curso'],
+    ['Vídeos dados por la IA', v.aiVideos ? String(v.aiVideos) : '']
+  ];
+  const filled = rows.filter(r => r[1]).length;
+  const more = [ex.tipo && 'tipo', (ex.udis.nueva !== '' || ex.udis.revision !== '' || ex.udis.ctx !== '') && 'nº de UDIS', ex.fechaCliente && 'fecha cliente', ex.codigoProducto && 'código de producto', ex.indicaciones && 'indicaciones', ex.scormId && 'ID de scormizar', ex.observaciones && 'observaciones'].filter(Boolean);
+  return `<div class="gen-sum"><b>${filled} de ${rows.length}</b> datos rellenados</div><dl class="gen-dl">${rows.map(r => `<div class="${r[1] ? '' : 'no'}"><dt>${r[0]}</dt><dd>${r[1] || '—'}</dd></div>`).join('')}</dl>${more.length ? `<p class="tiny gen-more">Guardaré también en una nota del curso: ${more.join(', ')}.</p>` : ''}`;
+}
+function genForm(masterId) {
+  ui.genMid = masterId || '';
+  modal(`${xBtn}<h2>¿Quieres usar el generador de cursos?</h2><p class="lead">Copia el texto de la tarea en la herramienta de trabajo y pégalo aquí. Relleno el nombre, el código de Innotutor, las horas, el proyecto, el módulo, el máster y el resto de datos por ti.</p><label class="field full">Texto de la tarea<textarea id="gen-text" class="gen-ta" placeholder="Solicitada&#10;01/10/2026 09:47:39&#10;Roberto Bustos Dotor&#10;Datos Requeridos&#10;Tipo (Obligatorio)&#10;Nuevo&#10;…" autofocus></textarea></label><div class="gen-prev" id="gen-prev"><p class="tiny">Cuando pegues el texto verás aquí lo que he entendido, antes de crear nada.</p></div><div class="md-acts"><button type="button" class="btn ghost left" data-act="gen-manual">No, crearlo a mano</button><button type="button" class="btn ghost" id="gen-rev" data-act="gen-review" disabled>Revisar antes</button><button type="button" class="btn pri" id="gen-go" data-act="gen-create" disabled>Crear curso</button></div>`, true);
+}
+function genUpdate() {
+  const t = $('#gen-text'); if (!t) return;
+  const box = $('#gen-prev'), txt = t.value;
+  if (!txt.trim()) { ui.genRes = null; box.innerHTML = '<p class="tiny">Cuando pegues el texto verás aquí lo que he entendido, antes de crear nada.</p>'; $('#gen-go').disabled = $('#gen-rev').disabled = true; return; }
+  const res = parseTaskText(txt, genOpts()); ui.genRes = res;
+  box.innerHTML = res.ok ? genPrevHTML(res, ui.genMid) : '<p class="tiny gen-bad">No he encontrado datos de tarea en ese texto. Pega el texto completo de la tarea (con «Nombre AAFF», «Código Innotutor», «Nº de Horas»…).</p>';
+  $('#gen-rev').disabled = !res.ok; $('#gen-go').disabled = !(res.ok && res.vals.name);
 }
 /* ---------- Tarea «Scormizar material» para el equipo de IT ---------- */
 const SCORM_ALC = ['Nacional', 'Internacional', 'LATAM'];
@@ -959,12 +1023,14 @@ const FORMS = {
   },
   course(f, d) {
     const name = d.get('name').trim(); if (!name) return;
-    const vals = { name, masterId: resolveMaster(d.get('master'), d.get('newMaster')), code: d.get('code').trim(), horas: d.get('horas') ? Math.max(0, +d.get('horas')) : '', words: d.get('horas') ? planTotal(+d.get('horas')).words : (d.get('words') ? +d.get('words') : ''), deadline: d.get('deadline') || '', status: d.get('status') === 'terminado' ? 'terminado' : 'curso', aiVideos: Math.max(0, Math.round(+d.get('aiVideos') || 0)), empresa: SCORM_EMP.includes(d.get('empresa')) ? d.get('empresa') : '', area: SCORM_AREAS.includes(d.get('area')) ? d.get('area') : '', facultad: SCORM_FAC.includes(d.get('facultad')) ? d.get('facultad') : '', ruta: d.get('ruta').trim(), proyecto: d.get('proyecto') === '__new' ? addProyecto(d.get('newProyecto')) : (d.get('proyecto') || ''), propietario: (d.get('propietario') || '').trim(), modulo: d.get('modulo').trim(), alcance: SCORM_ALC.includes(d.get('alcance')) ? d.get('alcance') : '', top50: !!d.get('top50') };
+    const vals = { name, masterId: resolveMaster(d.get('master'), d.get('newMaster')), code: d.get('code').trim(), horas: d.get('horas') ? Math.max(0, +d.get('horas')) : '', words: d.get('horas') ? planTotal(+d.get('horas')).words : (d.get('words') ? +d.get('words') : ''), deadline: d.get('deadline') || '', status: d.get('status') === 'terminado' ? 'terminado' : 'curso', aiVideos: Math.max(0, Math.round(+d.get('aiVideos') || 0)), empresa: SCORM_EMP.includes(d.get('empresa')) ? d.get('empresa') : '', area: SCORM_AREAS.includes(d.get('area')) ? d.get('area') : '', facultad: SCORM_FAC.includes(d.get('facultad')) ? d.get('facultad') : '', ruta: d.get('ruta').trim(), proyecto: addProyecto(d.get('proyecto') === '__new' ? d.get('newProyecto') : (d.get('proyecto') || '')), propietario: (d.get('propietario') || '').trim(), modulo: d.get('modulo').trim(), alcance: SCORM_ALC.includes(d.get('alcance')) ? d.get('alcance') : '', top50: !!d.get('top50') };
     const id = f.dataset.id;
     closeModal();
     if (id) { const c = getC(id); Object.assign(c, vals); touch(c); commit(); toast('Curso actualizado'); }
     else {
       const c = newCourse(vals), text = d.get('text') || '';
+      c.status = vals.status;
+      if (d.get('gen') && ui.genRes) { applyTaskExtras(c, ui.genRes); ui.genRes = null; }
       if (!d.get('tpl')) c.checklist = [];
       const units = text.trim() && parseIndex(text).length ? importInto(c, text, false) : [];
       persist(); ui.tab = 'indice'; openCourse(c);
@@ -1091,7 +1157,19 @@ const ACTS = {
       commit(); toast('Máster enviado a la papelera', true);
     });
   },
-  'new-course': (t, id) => courseForm(null, id),
+  'new-course': (t, id) => genForm(id),
+  'gen-manual': () => courseForm(null, ui.genMid),
+  'gen-review': () => {
+    const r = ui.genRes; if (!r || !r.ok) return;
+    const v = r.vals, mid = r.masterId || (r.masterName ? '__new' : '');
+    courseForm(null, ui.genMid, { ...v, masterId: mid, newMaster: r.masterId ? '' : r.masterName, words: v.horas !== '' ? planTotal(+v.horas).words : '' });
+  },
+  'gen-create': () => {
+    const r = ui.genRes; if (!r || !r.ok || !r.vals.name) return;
+    const c = courseFromTask(r, ui.genMid); ui.genRes = null;
+    closeModal(); persist(); ui.tab = 'indice'; openCourse(c);
+    toast(`Curso «${c.name}» creado con los datos de la tarea`);
+  },
   'hw-tab': (t, id) => { ui.hw = id; draw(false); },
   hwk: (t, id) => { ui.hwk += +id; draw(false); },
   hr: (t, id) => { ui.hr = +id; draw(false); },
@@ -2330,6 +2408,7 @@ document.addEventListener('submit', e => { const f = e.target; if (!f.dataset.fo
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'paste-in') { const u = parseIndex(t.value); $('#paste-prev').innerHTML = t.value.trim() ? previewHTML(u) : ''; $('#paste-count').textContent = countText(u); }
+  else if (t.id === 'gen-text') genUpdate();
   else if (t.id === 'f-chor') { const h = +t.value; $('#f-chint').textContent = planHint(h); if (h > 0) $('#f-cwords').value = planTotal(h).words; }
   else if (t.id === 'f-itext') { const u = parseIndex(t.value); $('#f-iprev').innerHTML = previewHTML(u); $('#f-icount').textContent = countText(u); }
   else if (t.id === 'vf-q') { ui.vq = t.value; draw(false); }
