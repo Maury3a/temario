@@ -78,7 +78,7 @@ function migrate(s) {
     settings: { ...b.settings, ...(s.settings || {}) },
     masters: Array.isArray(s.masters) ? s.masters : [],
     courses: (Array.isArray(s.courses) ? s.courses : []).map(c => {
-      const o = { code: '', prefix: '', words: '', deadline: '', status: 'curso', aiVideos: 0, modulo: '', top50: false, alcance: '', empresa: '', area: '', facultad: '', innotutor: '', ruta: '', accion: '', horas: '', proyecto: '', propietario: '', scormVideos: false, scormSoloPend: false, units: [], checklist: [], videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now(), ...c };
+      const o = { code: '', prefix: '', words: '', deadline: '', status: 'curso', aiVideos: 0, modulo: '', top50: false, alcance: '', empresa: '', area: '', facultad: '', innotutor: '', ruta: '', educallm: '', accion: '', horas: '', proyecto: '', propietario: '', scormVideos: false, scormSoloPend: false, units: [], checklist: [], videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now(), ...c };
       o.videos = o.videos.map(v => ({ url: '', duration: '', notes: '', unitId: '', ...v, status: VIDEO_STATES.includes(v.status) ? v.status : (v.status ? 'insertado' : 'pendiente') }));
       o.checklist = o.checklist.map(k => ({ url: '', ...k }));
       return o;
@@ -406,6 +406,7 @@ function parseTaskText(raw, o = {}) {
   const pj = get(/^proyecto$/);
   if (pj) { const k = nz(pj), hit = (o.projects || []).find(p => nz(p) === k || nz(p).includes(k) || k.includes(nz(p))); vals.proyecto = hit || pj; src.proyecto = hit ? 'conocido' : 'nuevo'; } else vals.proyecto = '';
   const rt = get(/^ruta de proyecto/) || get(/^ruta de carpeta/) || get(/^ruta$/); vals.ruta = (rt.match(/https?:\/\/\S+/) || [rt])[0].trim();
+  vals.educallm = ((String(raw).match(/https?:\/\/(?:www\.)?educallm\.com\/program\/\d+/i) || [''])[0]);
   const fl = get(/^fecha limite de entrega/), fc = get(/^fecha cliente/);
   vals.deadline = iso(fl) || iso(fc);
   const rk = Math.max(0, ...secs.map(s => RANK[s.state] || 0));

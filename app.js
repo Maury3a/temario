@@ -416,7 +416,7 @@ function vCourse() {
     + sec('videos', 'Vídeos', `<small>${plural(s.v, 'vídeo', 'vídeos')}${s.ai ? ` + ${s.ai} de la IA` : ''}</small>`, paneVideos(c), 3)
     + sec('indice', 'Índice', `<small>${s.e ? `${s.ed} de ${s.e} epígrafes` : 'sin índice'}</small>`, paneIndex(c), 4)
     + sec('notas', 'Anotaciones', `<small>${plural(s.n, 'nota', 'notas')}</small>`, rightNotes(c.id, true), 5);
-  return { title: c.name, long: c.name.length > 32, sub: bits.join(' · '), body, right: profile(ringsCourse(c)) + upcomingSec(4, 'Próximas citas') };
+  return { title: c.name, long: c.name.length > 32, sub: bits.join(' · '), link: eduUrl(c.educallm), body, right: profile(ringsCourse(c)) + upcomingSec(4, 'Próximas citas') };
 }
 const previewHTML = units => units.length ? units.map(u => `<div class="pu">Unidad ${esc(u.num)}. ${esc(u.title)}</div>${u.items.map(i => `<div class="pe ${i.level === 3 ? 'l3' : ''}">${esc(i.num)} ${esc(i.title)}</div>`).join('')}`).join('') : '<p class="tiny">Aquí verás los temas y epígrafes detectados.</p>';
 const countText = units => units.length ? `${plural(units.length, 'tema', 'temas')} · ${plural(units.reduce((a, u) => a + u.items.length, 0), 'epígrafe', 'epígrafes')}` : '';
@@ -448,11 +448,12 @@ function paneIndex(c) {
   }).join('');
   return tools + units;
 }
+const GRIP = `<button class="gr" data-grip type="button" aria-label="Arrastrar para reordenar (o Alt + flechas)" title="Arrastra para reordenar"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></button>`;
 function paneCheck(c) {
   const d = c.checklist.filter(i => i.done).length, n = c.checklist.length, p = pctOf(d, n);
-  const rows = c.checklist.map((k, i) => `<div class="it li ${k.done ? 'done on' : ''}" style="--i:${i}" id="row-${k.id}"><button class="ck" data-act="toggle-check" data-id="${k.id}" aria-pressed="${k.done}" aria-label="Marcar tarea">${icon('tick')}</button><span class="ed" contenteditable="true" spellcheck="false" data-edit="check" data-id="${k.id}">${esc(k.text)}</span>${k.url && /^https:\/\//i.test(k.url) ? `<a class="ib" href="${esc(k.url)}" target="_blank" rel="noopener" aria-label="Abrir enlace de la tarea" title="Abrir enlace">${icon('link')}</a>` : ''}${k.done && k.doneAt ? `<time>${fShort(new Date(k.doneAt))}</time>` : ''}<button class="ib x" data-act="del-check" data-id="${k.id}" aria-label="Eliminar tarea">${icon('x')}</button></div>`).join('');
+  const rows = c.checklist.map((k, i) => `<div class="it li ${k.done ? 'done on' : ''}" style="--i:${i}" id="row-${k.id}" data-sk="${k.id}">${GRIP}<button class="ck" data-act="toggle-check" data-id="${k.id}" aria-pressed="${k.done}" aria-label="Marcar tarea">${icon('tick')}</button><span class="ed" contenteditable="true" spellcheck="false" data-edit="check" data-id="${k.id}">${esc(k.text)}</span>${k.url && /^https:\/\//i.test(k.url) ? `<a class="ib" href="${esc(k.url)}" target="_blank" rel="noopener" aria-label="Abrir enlace de la tarea" title="Abrir enlace">${icon('link')}</a>` : ''}${k.done && k.doneAt ? `<time>${fShort(new Date(k.doneAt))}</time>` : ''}<button class="ib x" data-act="del-check" data-id="${k.id}" aria-label="Eliminar tarea">${icon('x')}</button></div>`).join('');
   if (!n) return `<div class="ckl"><div class="empty-in"><b>Este curso aún no tiene checklist</b><span>Cada curso lleva la suya: lo que marques aquí solo cuenta para este curso.</span><button class="btn mint" data-act="apply-template">${icon('plus')} Poner la plantilla (${plural(S.settings.checklist.length, 'tarea', 'tareas')})</button></div><label class="addline">${icon('plus')}<input id="add-k" data-enter="add-check" placeholder="…o escribe una tarea y pulsa Intro" aria-label="Nueva tarea"></label></div>`;
-  return `<div class="ckl"><div class="prog"><span class="meter"><i style="--p:${p}%"></i></span><span>${d}/${n} · ${p}%</span><button class="btn sm ghost" data-act="apply-template">Completar con plantilla</button></div>${rows}<label class="addline">${icon('plus')}<input id="add-k" data-enter="add-check" placeholder="Añadir tarea (Intro para guardar)" aria-label="Nueva tarea"></label></div>`;
+  return `<div class="ckl"><div class="prog"><span class="meter"><i style="--p:${p}%"></i></span><span>${d}/${n} · ${p}%</span><button class="btn sm ghost" data-act="apply-template">Completar con plantilla</button></div><div data-sort="${c.id}">${rows}</div><label class="addline">${icon('plus')}<input id="add-k" data-enter="add-check" placeholder="Añadir tarea (Intro para guardar)" aria-label="Nueva tarea"></label></div>`;
 }
 const unitOptions = (c, sel) => `<option value="">Sin tema</option>` + c.units.map(u => `<option value="${u.id}" ${u.id === sel ? 'selected' : ''}>${esc(u.num)}. ${esc(u.title)}</option>`).join('');
 function videoRow(c, v, i) {
@@ -607,8 +608,8 @@ function vPend() {
   const total = cs.reduce((a, c) => a + c.checklist.filter(k => !k.done).length, 0);
   const cards = cs.map((c, ci) => {
     const s = courseStats(c), ks = c.checklist.filter(k => !k.done), pv = s.v - s.vd;
-    const rows = ks.map((k, i) => `<div class="it li" style="--i:${i}" id="row-${k.id}"><button class="ck" data-act="toggle-check" data-id="${k.id}" aria-label="Marcar tarea">${icon('tick')}</button><span class="ed" contenteditable="true" spellcheck="false" data-edit="check" data-id="${k.id}">${esc(k.text)}</span>${k.url && /^https:\/\//i.test(k.url) ? `<a class="ib" href="${esc(k.url)}" target="_blank" rel="noopener" aria-label="Abrir enlace de la tarea" title="Abrir enlace">${icon('link')}</a>` : ''}</div>`).join('');
-    return `<section class="pcard rv" style="--i:${ci}"><div class="grp-h"><b>${esc(c.name)}</b><span class="tiny">${esc(getM(c.masterId)?.name || '')}</span><a class="link" style="margin-left:auto" href="#curso-${c.id}">Abrir</a></div>${rows || '<p class="tiny" style="padding:0 4px">Checklist completa.</p>'}<div class="tags">${s.e - s.ed ? `<span class="tag b">${plural(s.e - s.ed, 'epígrafe sin marcar', 'epígrafes sin marcar')}</span>` : ''}${pv ? `<span class="tag">${plural(pv, 'vídeo por insertar', 'vídeos por insertar')}</span>` : ''}${c.deadline ? `<span class="tag">Entrega ${fShort(parseYmd(c.deadline))}</span>` : ''}</div></section>`;
+    const rows = ks.map((k, i) => `<div class="it li" style="--i:${i}" id="row-${k.id}" data-sk="${k.id}">${GRIP}<button class="ck" data-act="toggle-check" data-id="${k.id}" aria-label="Marcar tarea">${icon('tick')}</button><span class="ed" contenteditable="true" spellcheck="false" data-edit="check" data-id="${k.id}">${esc(k.text)}</span>${k.url && /^https:\/\//i.test(k.url) ? `<a class="ib" href="${esc(k.url)}" target="_blank" rel="noopener" aria-label="Abrir enlace de la tarea" title="Abrir enlace">${icon('link')}</a>` : ''}</div>`).join('');
+    return `<section class="pcard rv" style="--i:${ci}"><div class="grp-h"><b>${esc(c.name)}</b><span class="tiny">${esc(getM(c.masterId)?.name || '')}</span><a class="link" style="margin-left:auto" href="#curso-${c.id}">Abrir</a></div><div data-sort="${c.id}">${rows}</div>${rows ? '' : '<p class="tiny" style="padding:0 4px">Checklist completa.</p>'}<div class="tags">${s.e - s.ed ? `<span class="tag b">${plural(s.e - s.ed, 'epígrafe sin marcar', 'epígrafes sin marcar')}</span>` : ''}${pv ? `<span class="tag">${plural(pv, 'vídeo por insertar', 'vídeos por insertar')}</span>` : ''}${c.deadline ? `<span class="tag">Entrega ${fShort(parseYmd(c.deadline))}</span>` : ''}</div></section>`;
   }).join('');
   const body = demoBar() + (cards ? `<div class="pgrid">${cards}</div>` : `<div class="empty rv" style="--i:0"><h3>${S.courses.length ? 'Todo al día' : 'Nada pendiente'}</h3><p>${S.courses.length ? 'No quedan tareas, epígrafes ni vídeos pendientes.' : 'Cuando tengas cursos, aquí verás lo que falta en cada uno.'}</p></div>`);
   return { title: 'Pendientes', sub: `${plural(total, 'tarea abierta', 'tareas abiertas')} en la checklist de ${plural(cs.length, 'curso', 'cursos')}`, body, right: rightDefault() };
@@ -655,6 +656,8 @@ function draw(anim) {
   t.innerHTML = words(out.title);
   t.classList.toggle('long', !!out.long);
   $('#sub').textContent = out.sub || '';
+  $('#sub-link')?.remove();
+  if (out.link) $('#sub').insertAdjacentHTML('afterend', `<a id="sub-link" class="sub-link" href="${esc(out.link)}" target="_blank" rel="noopener">${icon('link')} Abrir el curso en EducaLLM <small>${esc(out.link.replace(/^https?:\/\/(www\.)?/, ''))}</small></a>`);
   $('#cta').innerHTML = out.cta || '';
   $('#view').innerHTML = out.body;
   $('#right').innerHTML = out.right || '';
@@ -795,7 +798,7 @@ function courseForm(c, masterId, pre) {
   const v = c || pre || null;
   const mid = c ? (getM(c.masterId) ? c.masterId : '') : (pre?.masterId || masterId || S.masters[0]?.id || '');
   const idx = c ? '' : `<div class="imp"><label class="field">Índice del curso (opcional)<textarea id="f-itext" name="text" placeholder="Tema 1. Introducción&#10;1.1. Primer epígrafe&#10;1.2. Segundo epígrafe&#10;Tema 2. …"></textarea></label><div class="field">Vista previa<div class="prev" id="f-iprev">${previewHTML([])}</div></div></div><label class="switch"><input type="checkbox" name="tpl" checked> Poner la checklist de plantilla (${plural(S.settings.checklist.length, 'tarea', 'tareas')})</label>`;
-  modal(`${xBtn}<h2>${c ? 'Editar curso' : 'Crear curso'}</h2><p class="lead">${c ? 'Cambia los datos del curso.' : 'Elige el máster al que pertenece, pega el índice si ya lo tienes y listo. Lo demás se puede completar después.'}</p><form class="form" data-form="course" data-id="${c?.id || ''}"><div class="fgrid"><label class="field full">Nombre del curso<input id="f-cname" name="name" required value="${esc(v?.name || '')}" autofocus></label><label class="field full">Máster<select id="f-cmaster" name="master">${masterOptions(mid, true)}</select></label><label class="field full" id="f-newm-w" ${mid === '__new' ? '' : 'hidden'}>Nombre del nuevo máster<input id="f-newm" name="newMaster" value="${esc(pre?.newMaster || '')}" placeholder="Máster en …"></label>${pre ? '<input type="hidden" name="gen" value="1">' : ''}<label class="field">Código de Innotutor<input id="f-ccode" name="code" value="${esc(v?.code || v?.innotutor || '')}"></label><label class="field">Número total de horas<input id="f-chor" name="horas" type="number" min="0" step="1" inputmode="numeric" value="${esc(v?.horas || '')}"></label><label class="field">Palabras objetivo<input id="f-cwords" name="words" type="number" min="0" step="50" inputmode="numeric" value="${esc(v?.words || '')}"></label><p class="tiny" id="f-chint">${esc(planHint(v?.horas))}</p><label class="field">Fecha de entrega<input id="f-cdl" name="deadline" type="date" value="${esc(v?.deadline || '')}"></label><label class="field">Estado<select id="f-cstatus" name="status"><option value="curso">En curso</option><option value="terminado" ${v?.status === 'terminado' ? 'selected' : ''}>Terminado</option></select></label><label class="field">Vídeos dados por la IA<input id="f-cai" name="aiVideos" type="number" min="0" step="1" inputmode="numeric" value="${esc(v?.aiVideos || 0)}"></label><h3 class="fg-h">Datos para la tarea de scormizar</h3><label class="field">Nº de módulo<input id="f-cmod" name="modulo" inputmode="numeric" value="${esc(v?.modulo || '')}" placeholder="11"></label><label class="field">Alcance<select id="f-calc" name="alcance"><option value="">Elige…</option>${SCORM_ALC.map(a => `<option value="${a}" ${v?.alcance === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label><label class="switch field full"><input type="checkbox" name="top50" ${v?.top50 ? 'checked' : ''}> Proyecto TOP 50</label><label class="field full">Empresa vinculada (opcional)<select id="f-cemp" name="empresa">${scormOpts(SCORM_EMP, v?.empresa, 'Sin empresa vinculada')}</select></label><label class="field">Área<select id="f-carea" name="area">${scormOpts(SCORM_AREAS, v?.area, 'Elige…')}</select></label><label class="field">Facultad<select id="f-cfac" name="facultad">${scormOpts(SCORM_FAC, v?.facultad, 'Elige…')}</select></label><label class="field full">Ruta<input id="f-cruta" name="ruta" value="${esc(v?.ruta || '')}"></label><label class="field full">Proyecto formativo<select id="f-cproj" name="proyecto">${projOpts(v?.proyecto)}</select></label><label class="field full" id="f-newp-w" hidden>Nombre del nuevo proyecto<input id="f-newp" name="newProyecto" placeholder="(SIGLA) NOMBRE DEL PROYECTO"></label><label class="field full">Propietario<input id="f-cprop" name="propietario" value="${esc(v?.propietario || '')}"></label></div>${idx}<div class="md-acts">${c ? `<button type="button" class="btn ghost danger left" data-act="del-course" data-id="${c.id}">${icon('trash')} Eliminar</button>` : `<span class="tiny left" id="f-icount"></span>`}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${c ? 'Guardar' : 'Crear curso'}</button></div></form>`, !c);
+  modal(`${xBtn}<h2>${c ? 'Editar curso' : 'Crear curso'}</h2><p class="lead">${c ? 'Cambia los datos del curso.' : 'Elige el máster al que pertenece, pega el índice si ya lo tienes y listo. Lo demás se puede completar después.'}</p><form class="form" data-form="course" data-id="${c?.id || ''}"><div class="fgrid"><label class="field full">Nombre del curso<input id="f-cname" name="name" required value="${esc(v?.name || '')}" autofocus></label><label class="field full">Máster<select id="f-cmaster" name="master">${masterOptions(mid, true)}</select></label><label class="field full" id="f-newm-w" ${mid === '__new' ? '' : 'hidden'}>Nombre del nuevo máster<input id="f-newm" name="newMaster" value="${esc(pre?.newMaster || '')}" placeholder="Máster en …"></label>${pre ? '<input type="hidden" name="gen" value="1">' : ''}<label class="field">Código de Innotutor<input id="f-ccode" name="code" value="${esc(v?.code || v?.innotutor || '')}"></label><label class="field">Número total de horas<input id="f-chor" name="horas" type="number" min="0" step="1" inputmode="numeric" value="${esc(v?.horas || '')}"></label><label class="field">Palabras objetivo<input id="f-cwords" name="words" type="number" min="0" step="50" inputmode="numeric" value="${esc(v?.words || '')}"></label><p class="tiny" id="f-chint">${esc(planHint(v?.horas))}</p><label class="field">Fecha de entrega<input id="f-cdl" name="deadline" type="date" value="${esc(v?.deadline || '')}"></label><label class="field">Estado<select id="f-cstatus" name="status"><option value="curso">En curso</option><option value="terminado" ${v?.status === 'terminado' ? 'selected' : ''}>Terminado</option></select></label><label class="field">Vídeos dados por la IA<input id="f-cai" name="aiVideos" type="number" min="0" step="1" inputmode="numeric" value="${esc(v?.aiVideos || 0)}"></label><h3 class="fg-h">Datos para la tarea de scormizar</h3><label class="field">Nº de módulo<input id="f-cmod" name="modulo" inputmode="numeric" value="${esc(v?.modulo || '')}" placeholder="11"></label><label class="field">Alcance<select id="f-calc" name="alcance"><option value="">Elige…</option>${SCORM_ALC.map(a => `<option value="${a}" ${v?.alcance === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label><label class="switch field full"><input type="checkbox" name="top50" ${v?.top50 ? 'checked' : ''}> Proyecto TOP 50</label><label class="field full">Empresa vinculada (opcional)<select id="f-cemp" name="empresa">${scormOpts(SCORM_EMP, v?.empresa, 'Sin empresa vinculada')}</select></label><label class="field">Área<select id="f-carea" name="area">${scormOpts(SCORM_AREAS, v?.area, 'Elige…')}</select></label><label class="field">Facultad<select id="f-cfac" name="facultad">${scormOpts(SCORM_FAC, v?.facultad, 'Elige…')}</select></label><label class="field full">Ruta<input id="f-cruta" name="ruta" value="${esc(v?.ruta || '')}"></label><label class="field full">Enlace de EducaLLM<input id="f-cedu" name="educallm" value="${esc(v?.educallm || '')}" placeholder="https://www.educallm.com/program/16074 (o solo el número)"></label><label class="field full">Proyecto formativo<select id="f-cproj" name="proyecto">${projOpts(v?.proyecto)}</select></label><label class="field full" id="f-newp-w" hidden>Nombre del nuevo proyecto<input id="f-newp" name="newProyecto" placeholder="(SIGLA) NOMBRE DEL PROYECTO"></label><label class="field full">Propietario<input id="f-cprop" name="propietario" value="${esc(v?.propietario || '')}"></label></div>${idx}<div class="md-acts">${c ? `<button type="button" class="btn ghost danger left" data-act="del-course" data-id="${c.id}">${icon('trash')} Eliminar</button>` : `<span class="tiny left" id="f-icount"></span>`}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">${c ? 'Guardar' : 'Crear curso'}</button></div></form>`, !c);
 }
 
 /* ---------- Generador de cursos (texto de la herramienta de trabajo → curso) ---------- */
@@ -826,7 +829,7 @@ function courseFromTask(res, defMid, owner) {
   if (!masterId && res.masterName) masterId = resolveMaster('__new', res.masterName);
   if (!masterId) masterId = defMid || '';
   const horas = v.horas === '' ? '' : v.horas;
-  const c = newCourse({ name: v.name || 'Curso sin nombre', masterId, code: v.code, horas, words: horas ? planTotal(+horas).words : '', deadline: v.deadline, aiVideos: v.aiVideos, empresa: v.empresa, area: v.area, facultad: v.facultad, ruta: v.ruta, proyecto: addProyecto(v.proyecto), propietario: owner || 'Pendiente', modulo: v.modulo, alcance: v.alcance, top50: !!v.top50 });
+  const c = newCourse({ name: v.name || 'Curso sin nombre', masterId, code: v.code, horas, words: horas ? planTotal(+horas).words : '', deadline: v.deadline, aiVideos: v.aiVideos, empresa: v.empresa, area: v.area, facultad: v.facultad, ruta: v.ruta, educallm: eduUrl(v.educallm), proyecto: addProyecto(v.proyecto), propietario: owner || 'Pendiente', modulo: v.modulo, alcance: v.alcance, top50: !!v.top50 });
   c.status = v.status;
   applyTaskExtras(c, res);
   return c;
@@ -840,7 +843,7 @@ function genPrevHTML(res, defMid) {
     ['Horas', v.horas !== '' ? `${fmtN(v.horas)} h · ${fmtN(planTotal(+v.horas).words)} palabras objetivo` : ''],
     ['Proyecto formativo', v.proyecto ? esc(v.proyecto) + (res.src.proyecto === 'nuevo' ? ' <i class="gen-tag">proyecto nuevo</i>' : '') : ''],
     ['Nº de módulo', esc(v.modulo)], ['Alcance', esc(v.alcance)], ['Proyecto TOP 50', v.top50 ? 'Sí' : ''],
-    ['Ruta', v.ruta ? `<span class="gen-url">${esc(v.ruta)}</span>` : ''], ['Fecha de entrega', v.deadline ? esc(fDate(parseYmd(v.deadline))) : ''],
+    ['Ruta', v.ruta ? `<span class="gen-url">${esc(v.ruta)}</span>` : ''], ['Enlace de EducaLLM', v.educallm ? `<span class="gen-url">${esc(v.educallm)}</span>` : ''], ['Fecha de entrega', v.deadline ? esc(fDate(parseYmd(v.deadline))) : ''],
     ['Área', esc(v.area) + tg('area')], ['Facultad', esc(v.facultad) + tg('facultad')], ['Estado', v.status === 'terminado' ? 'Terminado' : 'En curso'],
     ['Vídeos dados por la IA', v.aiVideos ? String(v.aiVideos) : '']
   ];
@@ -1007,8 +1010,9 @@ function importInto(c, text, append) {
   touch(c); persist(); ui.tab = 'indice'; ui.flash = 'sec-indice';
   return units;
 }
+const eduUrl = s => { s = String(s || '').trim(); if (/^\d{3,}$/.test(s)) return 'https://www.educallm.com/program/' + s; return /^https:\/\//i.test(s) ? s : ''; };
 function newCourse(vals) {
-  const c = { id: uid('c'), color: nextTaskColor(S.settings), code: '', words: '', deadline: '', modulo: '', top50: false, alcance: '', empresa: '', area: '', facultad: '', ruta: '', horas: '', aiVideos: 0, ...vals, units: [], status: 'curso', checklist: checklistFrom(S.settings.checklist), videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now() };
+  const c = { id: uid('c'), color: nextTaskColor(S.settings), code: '', words: '', deadline: '', modulo: '', top50: false, alcance: '', empresa: '', area: '', facultad: '', ruta: '', educallm: '', horas: '', aiVideos: 0, ...vals, units: [], status: 'curso', checklist: checklistFrom(S.settings.checklist), videos: [], notes: [], createdAt: Date.now(), updatedAt: Date.now() };
   S.courses.push(c);
   return c;
 }
@@ -1032,7 +1036,7 @@ const FORMS = {
   },
   course(f, d) {
     const name = d.get('name').trim(); if (!name) return;
-    const vals = { name, masterId: resolveMaster(d.get('master'), d.get('newMaster')), code: d.get('code').trim(), horas: d.get('horas') ? Math.max(0, +d.get('horas')) : '', words: d.get('horas') ? planTotal(+d.get('horas')).words : (d.get('words') ? +d.get('words') : ''), deadline: d.get('deadline') || '', status: d.get('status') === 'terminado' ? 'terminado' : 'curso', aiVideos: Math.max(0, Math.round(+d.get('aiVideos') || 0)), empresa: SCORM_EMP.includes(d.get('empresa')) ? d.get('empresa') : '', area: SCORM_AREAS.includes(d.get('area')) ? d.get('area') : '', facultad: SCORM_FAC.includes(d.get('facultad')) ? d.get('facultad') : '', ruta: d.get('ruta').trim(), proyecto: addProyecto(d.get('proyecto') === '__new' ? d.get('newProyecto') : (d.get('proyecto') || '')), propietario: (d.get('propietario') || '').trim(), modulo: d.get('modulo').trim(), alcance: SCORM_ALC.includes(d.get('alcance')) ? d.get('alcance') : '', top50: !!d.get('top50') };
+    const vals = { name, masterId: resolveMaster(d.get('master'), d.get('newMaster')), code: d.get('code').trim(), horas: d.get('horas') ? Math.max(0, +d.get('horas')) : '', words: d.get('horas') ? planTotal(+d.get('horas')).words : (d.get('words') ? +d.get('words') : ''), deadline: d.get('deadline') || '', status: d.get('status') === 'terminado' ? 'terminado' : 'curso', aiVideos: Math.max(0, Math.round(+d.get('aiVideos') || 0)), empresa: SCORM_EMP.includes(d.get('empresa')) ? d.get('empresa') : '', area: SCORM_AREAS.includes(d.get('area')) ? d.get('area') : '', facultad: SCORM_FAC.includes(d.get('facultad')) ? d.get('facultad') : '', ruta: d.get('ruta').trim(), educallm: eduUrl(d.get('educallm')), proyecto: addProyecto(d.get('proyecto') === '__new' ? d.get('newProyecto') : (d.get('proyecto') || '')), propietario: (d.get('propietario') || '').trim(), modulo: d.get('modulo').trim(), alcance: SCORM_ALC.includes(d.get('alcance')) ? d.get('alcance') : '', top50: !!d.get('top50') };
     const id = f.dataset.id;
     closeModal();
     if (id) { const c = getC(id); Object.assign(c, vals); touch(c); commit(); toast('Curso actualizado'); }
@@ -2420,11 +2424,12 @@ function cpHTML(c) {
     caRow('Propietario', cpIn('propietario', c.propietario, 'list="cp-empl" placeholder="Pendiente"') + `<datalist id="cp-empl">${['Euroinnova', 'Inesem', 'Structuralia', ...SCORM_EMP].filter((v, i, r) => r.indexOf(v) === i).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`),
     caRow('Proyecto', cpIn('proyecto', c.proyecto, 'list="cp-projl" placeholder="Sin proyecto"') + `<datalist id="cp-projl">${proyectos().map(v => `<option value="${esc(v)}">`).join('')}</datalist>`),
     caRow('Código Innotutor', cpIn('code', c.code, 'placeholder="—"')),
+    caRow('Enlace EducaLLM', cpIn('educallm', c.educallm, 'placeholder="https://www.educallm.com/program/…"') + (eduUrl(c.educallm) ? `<a class="ib" href="${esc(eduUrl(c.educallm))}" target="_blank" rel="noopener" aria-label="Abrir en EducaLLM" title="Abrir en EducaLLM">${icon('link')}</a>` : '')),
     caRow('Horas · palabras', `<span class="ca-duo">${cpIn('horas', c.horas, 'inputmode="numeric" placeholder="Horas"')}${cpIn('words', c.words, 'inputmode="numeric" placeholder="Palabras"')}</span>`)
   ].join('');
   const mas = `<div class="ca-fields">${caRow('Nº de módulo', cpIn('modulo', c.modulo, 'placeholder="—"'))}${caRow('Alcance', caSel('alcance', [['', '—'], ['Nacional', 'Nacional'], ['Internacional', 'Internacional'], ['LATAM', 'LATAM']], c.alcance))}${caRow('TOP 50', `<label class="ca-ck"><input type="checkbox" data-cp="top50" ${c.top50 ? 'checked' : ''}> Proyecto TOP 50</label>`)}${caRow('Empresa', cpIn('empresa', c.empresa, 'list="cp-eml" placeholder="—"') + `<datalist id="cp-eml">${SCORM_EMP.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`)}${caRow('Área', cpIn('area', c.area, 'list="cp-arl" placeholder="—"') + `<datalist id="cp-arl">${SCORM_AREAS.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`)}${caRow('Facultad', cpIn('facultad', c.facultad, 'list="cp-fcl" placeholder="—"') + `<datalist id="cp-fcl">${SCORM_FAC.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`)}${caRow('Ruta / carpeta', cpIn('ruta', c.ruta, 'placeholder="—"'))}${caRow('Color', `<input type="color" data-cp="color" value="${esc(col)}">`)}</div>`;
   const cb = (act, id, on, label) => `<button class="ca-cb ${on ? 'on' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${!!on}" aria-label="${label}">${icon('tick')}</button>`;
-  const ck = `${c.checklist.map(k => `<div class="ca-it ${k.done ? 'done' : ''}">${cb('cp-ck', k.id, k.done, 'Marcar tarea')}<span>${esc(k.text)}</span></div>`).join('') || '<p class="ca-none">Este curso aún no tiene checklist.</p>'}<label class="ca-add">${icon('plus')}<input data-cpin="ck" placeholder="Añadir tarea (Intro para guardar)" autocomplete="off"></label>${c.checklist.length ? '' : `<button class="btn sm line" data-act="cp-template">Poner la plantilla (${plural(S.settings.checklist.length, 'tarea', 'tareas')})</button>`}`;
+  const ck = `<div data-sort="${c.id}">${c.checklist.map(k => `<div class="ca-it ${k.done ? 'done' : ''}" data-sk="${k.id}">${GRIP}${cb('cp-ck', k.id, k.done, 'Marcar tarea')}<span>${esc(k.text)}</span></div>`).join('')}${c.checklist.length ? '' : '<p class="ca-none">Este curso aún no tiene checklist.</p>'}</div><label class="ca-add">${icon('plus')}<input data-cpin="ck" placeholder="Añadir tarea (Intro para guardar)" autocomplete="off"></label>${c.checklist.length ? '' : `<button class="btn sm line" data-act="cp-template">Poner la plantilla (${plural(S.settings.checklist.length, 'tarea', 'tareas')})</button>`}`;
   const vid = `<div class="ca-ai"><span>${icon('spark')} Vídeos dados por la IA</span><button class="ib" data-act="cp-ai" data-id="-1" aria-label="Uno menos" ${c.aiVideos ? '' : 'disabled'}>${icon('minus')}</button><b>${+c.aiVideos || 0}</b><button class="ib" data-act="cp-ai" data-id="1" aria-label="Uno más">${icon('plus')}</button></div>${c.videos.map(v => `<div class="ca-it ${v.status === 'insertado' ? 'done' : ''}"><button class="vcode" data-act="copy-code" data-id="${v.id}" title="Copiar código">${esc(v.code || '—')}</button><span>${esc(v.title)}</span><button class="st ${v.status}" data-act="cp-vst" data-id="${v.id}" title="Cambiar estado">${VIDEO_LABEL[v.status] || v.status}</button></div>`).join('') || '<p class="ca-none">Sin vídeos de la videoteca todavía.</p>'}<div class="ca-vadd"><input data-cpin="vc" placeholder="Código" aria-label="Código del vídeo"><input data-cpin="vt" placeholder="Nombre del vídeo (Intro para añadir)" aria-label="Nombre del vídeo" autocomplete="off"></div>`;
   const idx = c.units.length ? c.units.map(u => { const d = u.items.filter(i => i.done).length; return `<div class="ca-u"><b>Unidad ${esc(u.num)}. ${esc(u.title)}</b><small>${d}/${u.items.length}</small></div>${u.items.map(it => `<div class="ca-it ${it.done ? 'done' : ''} ${it.level === 3 ? 'l3' : ''}">${cb('cp-item', it.id, it.done, 'Marcar epígrafe')}<em>${esc(it.num)}</em><span>${esc(it.title)}</span></div>`).join('')}`; }).join('') : '<p class="ca-none">Este curso aún no tiene índice. Impórtalo desde el curso.</p>';
   const tar = `${tasks.map(x => `<button class="ca-it ca-tk ${x.done ? 'done' : ''}" style="--tc:${x.color || '#7C9A82'}" data-act="open-task" data-id="${x.id}"><i></i><span>${esc(x.title)}</span><small>${x.date ? esc(fDate(parseYmd(x.date))) : ''}</small></button>`).join('') || '<p class="ca-none">Este curso aún no tiene tareas.</p>'}<button class="ca-addb" data-act="new-task" data-cid="${c.id}">${icon('plus')} Nueva tarea</button>`;
@@ -2469,10 +2474,11 @@ function cpSave(t) {
   if (f === 'horas') { const old = c.horas; c[f] = v; if (+v > 0 && (!c.words || +c.words === planTotal(+old || 0).words)) c.words = planTotal(+v).words; const w = $('#tp [data-cp=words]'); if (w) w.value = c.words || ''; }
   else if (f === 'proyecto') c[f] = v ? addProyecto(v) : '';
   else if (f === 'propietario') c[f] = v.trim() || 'Pendiente';
+  else if (f === 'educallm') { c[f] = eduUrl(v); t.value = c[f]; }
   else c[f] = v;
   if (f === 'propietario' && !v.trim()) t.value = '';
   touch(c); persist(); draw(false);
-  if (f === 'name' || f === 'masterId' || f === 'status') cpRender();
+  if (f === 'name' || f === 'masterId' || f === 'status' || f === 'educallm') cpRender();
   else if (f === 'color') $('#tp .tq-ico')?.style.setProperty('--tv', v);
 }
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.cp && e.target.closest('#tp')) cpSave(e.target); });
@@ -2482,6 +2488,67 @@ document.addEventListener('pointerdown', e => {
   tpClose();
 }, true);
 document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('cp-sec')) ui.cpOpen[d.dataset.k] = d.open; }, true);
+
+/* ---------- Reordenar la checklist arrastrando ---------- */
+let SORT = null;
+function reorderCheck(cid, id, refId, after) {
+  const c = getC(cid); if (!c || id === refId) return false;
+  const arr = c.checklist, i = arr.findIndex(k => k.id === id); if (i < 0) return false;
+  const before = arr.map(k => k.id).join();
+  snap(); const [it] = arr.splice(i, 1);
+  let j = arr.findIndex(k => k.id === refId); if (j < 0) { arr.splice(i, 0, it); return false; }
+  arr.splice(after ? j + 1 : j, 0, it);
+  if (arr.map(k => k.id).join() === before) return false;
+  touch(c); ui.keepTab = true; commit(); if (ui.cpId) cpRender(); return true;
+}
+function sortScroller(el) { return el.closest('.tp-body') || document.scrollingElement; }
+function sortTarget(y) {
+  const S_ = SORT; let ref = null, after = false;
+  const rows = [...S_.box.querySelectorAll('[data-sk]')].filter(r => r !== S_.row);
+  for (const r of rows) { const b = r.getBoundingClientRect(); if (y < b.top + b.height / 2) { ref = r; after = false; break; } }
+  if (!ref && rows.length) { ref = rows[rows.length - 1]; after = true; }
+  return { ref, after };
+}
+function sortMark() {
+  $$('.drop-before, .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+  if (SORT.ref) SORT.ref.classList.add(SORT.after ? 'drop-after' : 'drop-before');
+}
+function sortFrame() {
+  if (!SORT) return;
+  const sc = SORT.sc, r = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), y = SORT.y;
+  if (y < r.top + 60) sc.scrollTop -= Math.min(18, (r.top + 60 - y) / 3 + 2); else if (y > r.bottom - 60) sc.scrollTop += Math.min(18, (y - (r.bottom - 60)) / 3 + 2);
+  SORT.row.style.transform = `translateY(${SORT.y - SORT.y0 + (sc.scrollTop - SORT.s0)}px)`;
+  const t = sortTarget(SORT.y); SORT.ref = t.ref; SORT.after = t.after; sortMark();
+  SORT.raf = requestAnimationFrame(sortFrame);
+}
+function sortEnd(commitIt) {
+  if (!SORT) return; const S_ = SORT; SORT = null; cancelAnimationFrame(S_.raf);
+  S_.row.classList.remove('sorting'); S_.row.style.transform = ''; document.body.classList.remove('sorting-on');
+  $$('.drop-before, .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+  try { S_.grip.releasePointerCapture(S_.pid); } catch (e) { /* ya liberado */ }
+  if (commitIt && S_.ref) { const moved = reorderCheck(S_.cid, S_.id, S_.ref.dataset.sk, S_.after); if (moved) { toast('Orden cambiado', true); ui.flash = S_.id; } }
+}
+document.addEventListener('pointerdown', e => {
+  const g = e.target instanceof Element && e.target.closest('[data-grip]'); if (!g || e.button > 0 || SORT) return;
+  const row = g.closest('[data-sk]'), box = row && row.closest('[data-sort]'); if (!box) return;
+  e.preventDefault(); e.stopPropagation();
+  const sc = sortScroller(row);
+  SORT = { row, box, grip: g, pid: e.pointerId, id: row.dataset.sk, cid: box.dataset.sort, y0: e.clientY, y: e.clientY, sc, s0: sc.scrollTop, ref: null, after: false };
+  row.classList.add('sorting'); document.body.classList.add('sorting-on');
+  try { g.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
+  SORT.raf = requestAnimationFrame(sortFrame);
+}, true);
+document.addEventListener('pointermove', e => { if (SORT && e.pointerId === SORT.pid) SORT.y = e.clientY; });
+document.addEventListener('pointerup', e => { if (SORT && e.pointerId === SORT.pid) sortEnd(Math.abs(SORT.y - SORT.y0) > 4); });
+document.addEventListener('pointercancel', () => sortEnd(false));
+document.addEventListener('keydown', e => {
+  if (SORT && e.key === 'Escape') { e.stopPropagation(); sortEnd(false); return; }
+  const g = e.target instanceof Element && e.target.closest('[data-grip]'); if (!g || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault();
+  const row = g.closest('[data-sk]'), box = row.closest('[data-sort]'), rows = [...box.querySelectorAll('[data-sk]')], i = rows.indexOf(row), up = e.key === 'ArrowUp', ref = rows[up ? i - 1 : i + 1];
+  if (!ref) return; const id = row.dataset.sk;
+  if (reorderCheck(box.dataset.sort, id, ref.dataset.sk, !up)) setTimeout(() => document.querySelector(`[data-sk="${id}"] [data-grip]`)?.focus(), 30);
+}, true);
 
 /* ---------- Eventos globales ---------- */
 document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('[data-act="copy-prompt"]'); if (b) ppopShow(b); });

@@ -41,6 +41,8 @@ HTML, CSS y JavaScript sin compilación. Abre `index.html` o publícalo con GitH
 ## Novedades
 - **Inicio estilo iOS**: widgets redondeados (Hoy, Anillos, Próxima entrega, Vídeos, Actividad, Cursos por máster, Incidencias, Epígrafes) y **agenda mensual** en lugar de la semanal.
 - **Cursos por pestañas**: Checklist, Vídeos, Índice y Anotaciones; solo se ve una a la vez (la pestaña activa se marca en blanco).
+- **Checklist reordenable**: arrastra y suelta (con el asa de seis puntos) los elementos de la checklist en la pestaña del curso, en el panel lateral y en Pendientes; con teclado, Alt + ↑/↓ sobre el asa. La plantilla de Ajustes sigue siendo un texto (una tarea por línea).
+- **Enlace de EducaLLM**: el generador lo lee del texto de la tarea; se edita en el formulario y en el panel del curso, y aparece como botón «Abrir el curso en EducaLLM» bajo el título de la portada.
 - **Panel lateral de curso** (calendario e Inicio) con diseño tipo Asana: una columna con estado, máster, entrega, propietario y proyecto editables; checklist, vídeos, índice y tareas del curso desplegables; pestañas de Anotaciones / Toda la actividad y caja de anotaciones abajo. Claro y oscuro con los colores de la web, y se cierra al pulsar fuera o con Esc.
 - El generador de cursos pregunta el propietario con «Sí» marcado por defecto.
 

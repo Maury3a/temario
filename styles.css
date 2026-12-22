@@ -1604,3 +1604,17 @@ button.wg, a.wg { cursor: pointer; } .wg.click:hover, a.wg:hover, button.wg:hove
 .ca-send { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--mint-d); color: #06261f; transition: transform .15s, filter .2s; } .ca-send:hover { filter: brightness(1.06); transform: translateY(-1px); } .ca-send .ic { width: 17px; height: 17px; }
 @media (max-width: 560px) { .ca-body { padding: 0 16px 20px; } .ca .tp-ban { margin: 0 -16px 14px; padding: 10px 16px; } .ca-row { grid-template-columns: 1fr; gap: 0; } .ca-title { font-size: 22px; } .ca-comp { margin: 0 12px 12px; } }
 .ca-row input.late:not([type=checkbox]):not([type=color]) { color: #e5484d; }
+.sub-link { display: inline-flex; align-items: center; gap: 8px; margin: 12px auto 0; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--forest); color: var(--forest); font-size: 14px; font-weight: 700; transition: background .2s, color .2s, transform .2s var(--ease); }
+.sub-link .ic { width: 16px; height: 16px; } .sub-link small { font-size: 12px; font-weight: 600; opacity: .65; } .sub-link:hover { background: var(--forest); color: var(--mint); transform: translateY(-2px); }
+:root[data-theme=dark] .sub-link { border-color: var(--mint); color: var(--mint); } :root[data-theme=dark] .sub-link:hover { background: var(--mint); color: var(--forest); }
+@media (max-width: 560px) { .sub-link small { display: none; } }
+
+/* ================= Reordenar checklist ================= */
+.gr { width: 18px; height: 28px; flex: none; display: grid; place-items: center; margin-left: -6px; border-radius: 6px; color: var(--ink-3); opacity: .35; cursor: grab; touch-action: none; transition: opacity .15s, background .15s; }
+.gr svg { width: 9px; height: 15px; fill: currentColor; } .gr:hover, .gr:focus-visible { opacity: 1; background: var(--soft-2); } .gr:active { cursor: grabbing; }
+.it:hover > .gr, .ca-it:hover > .gr { opacity: .8; } @media (hover: none) { .gr { opacity: .6; width: 24px; } }
+[data-sk] { position: relative; }
+[data-sk].sorting { z-index: 60; opacity: .96; background: var(--surface); border-radius: 12px; box-shadow: 0 14px 30px -10px rgba(11, 59, 45, .5), 0 0 0 1.5px var(--mint-d); pointer-events: none; transition: none !important; animation: none !important; }
+[data-sk].drop-before::before, [data-sk].drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--mint-d); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint-d) 25%, transparent); z-index: 5; pointer-events: none; }
+[data-sk].drop-before::before { top: -2px; } [data-sk].drop-after::after { bottom: -2px; }
+body.sorting-on, body.sorting-on * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
